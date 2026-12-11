@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import './styles/fonts.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Helvetica Neue', Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-top {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+@keyframes drawStroke {
+  from {
+    stroke-dashoffset: var(--stroke-len, 220);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-stroke-draw {
+  stroke-dasharray: var(--stroke-len, 220);
+  stroke-dashoffset: var(--stroke-len, 220);
+  animation: drawStroke var(--stroke-dur, 650ms) cubic-bezier(0.35, 0, 0.25, 1) forwards;
+}
