@@ -95,11 +95,14 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
               {letter.char}
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="font-bold text-lg text-slate-900 dark:text-white">
                   {letter.nameKr} ({letter.nameVi})
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-300">
+                  Đọc Việt: {letter.viApproxShort}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-stone-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                   [{letter.romanization}]
                 </span>
               </div>
@@ -327,6 +330,11 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                 >
                   <Volume2 className="w-3.5 h-3.5 text-[#1E3A5F] dark:text-sky-400" />
                   <span className="font-kr-sans text-lg font-bold">{ex.text}</span>
+                  {ex.viReading && (
+                    <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                      "{ex.viReading}"
+                    </span>
+                  )}
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     [{ex.reading}]
                   </span>

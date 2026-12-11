@@ -28,6 +28,7 @@ export interface WritingVariant {
 export interface ExampleSyllable {
   text: string;
   reading: string;
+  viReading?: string;
   meaning?: string;
 }
 
@@ -38,6 +39,7 @@ export interface HangulLetter {
   nameKr: string;
   nameVi: string;
   romanization: string;
+  viApproxShort: string;
   vietnameseApprox: string;
   mouthGuide: string;
   mnemonic: string;
@@ -56,9 +58,11 @@ export interface BatchimGroup {
   romanization: string;
   vietnameseTip: string;
   exampleSyllable: string;
+  exampleSyllableVi: string;
   exampleAudioKey: string;
   exampleWord: string;
   exampleWordReading: string;
+  exampleWordVi: string;
   exampleWordMeaning: string;
   exampleWordAudioKey: string;
 }
@@ -75,6 +79,7 @@ export interface BeginnerWord {
   id: string;
   word: string;
   romanization: string;
+  viReading: string;
   meaningVi: string;
   tier: 1 | 2 | 3;
   audioKey: string;

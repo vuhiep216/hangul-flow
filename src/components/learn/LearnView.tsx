@@ -180,14 +180,14 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
                   </div>
 
                   <div className="text-center space-y-0.5">
-                    <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-center gap-1">
-                      <span>[{letter.romanization}]</span>
+                    <div className="inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-xs font-bold text-amber-900 dark:text-amber-300">
+                      <span>Đọc: {letter.viApproxShort}</span>
                       {isMastered && (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                       )}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {letter.nameKr} · {letter.nameVi}
+                      {letter.nameKr} · [{letter.romanization}]
                     </div>
                   </div>
                 </div>
@@ -299,6 +299,9 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
                   >
                     <Volume2 className="w-3.5 h-3.5" />
                     Âm mẫu: <span className="font-kr-sans text-sm">{b.exampleSyllable}</span>
+                    <span className="text-amber-700 dark:text-amber-300">
+                      ("{b.exampleSyllableVi}")
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -310,7 +313,7 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
                     <Volume2 className="w-3.5 h-3.5" />
                     <span className="font-kr-sans text-sm">{b.exampleWord}</span>
                     <span>
-                      [{b.exampleWordReading}] — {b.exampleWordMeaning}
+                      ("{b.exampleWordVi}" · [{b.exampleWordReading}]) — {b.exampleWordMeaning}
                     </span>
                   </button>
                 </div>
@@ -343,7 +346,7 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
                       className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-baseline gap-2">
+                        <div className="flex items-baseline gap-2 flex-wrap">
                           <span
                             className={`${
                               previewHandwriting ? 'font-kr-pen text-2xl' : 'font-kr-sans text-xl'
@@ -351,11 +354,14 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
                           >
                             {w.word}
                           </span>
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded-md">
+                            "{w.viReading}"
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
                             [{w.romanization}]
                           </span>
                         </div>
-                        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mt-0.5">
+                        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mt-1">
                           {w.meaningVi}
                         </p>
                         {w.note && (

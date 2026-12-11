@@ -328,8 +328,17 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
                     : 'Thử lại'}
             </span>
           </div>
-          <p className="leading-relaxed">{result.feedback}</p>
-          <p className="mt-1 opacity-80">{result.strokeFeedback}</p>
+          <p className="leading-relaxed font-medium">{result.feedback}</p>
+          <p className="mt-1 opacity-85">
+            {result.strokeFeedback} · Phủ nét: {result.coverage}% · Chuẩn nét: {result.precision}%
+          </p>
+          {result.issues.length > 0 && (
+            <ul className="mt-1.5 space-y-0.5 list-disc list-inside text-[11px] opacity-95">
+              {result.issues.map((issue, idx) => (
+                <li key={idx}>{issue}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

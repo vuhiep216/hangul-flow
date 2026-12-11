@@ -66,7 +66,7 @@ export const WriteView: React.FC<WriteViewProps> = ({
   };
 
   const handleEvaluated = (res: StrokeEvaluationResult) => {
-    if (res.score >= 65) {
+    if (res.score >= 74 && (res.grade === 'good' || res.grade === 'excellent')) {
       onRecordPractice(currentLetter.id, true);
     }
   };
@@ -156,10 +156,13 @@ export const WriteView: React.FC<WriteViewProps> = ({
               {currentLetter.char}
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-bold text-lg text-slate-900 dark:text-white">
                   {currentLetter.nameKr} ({currentLetter.nameVi}) — [{currentLetter.romanization}]
                 </h3>
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-300">
+                  Đọc Việt: {currentLetter.viApproxShort}
+                </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {currentLetter.vietnameseApprox}

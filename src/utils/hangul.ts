@@ -117,3 +117,181 @@ export function romanizeSyllable(
   }
   return `${i}${m}${f}`;
 }
+
+const VI_INITIAL_BASE: Record<string, string> = {
+  ㄱ: 'c',
+  ㄲ: 'c',
+  ㄴ: 'n',
+  ㄷ: 't',
+  ㄸ: 't',
+  ㄹ: 'r',
+  ㅁ: 'm',
+  ㅂ: 'p',
+  ㅃ: 'p',
+  ㅅ: 'x',
+  ㅆ: 'x',
+  ㅇ: '',
+  ㅈ: 'ch',
+  ㅉ: 'ch',
+  ㅊ: 'ch',
+  ㅋ: 'kh',
+  ㅌ: 'th',
+  ㅍ: 'ph',
+  ㅎ: 'h',
+};
+
+const VI_MANNER_NOTE: Record<string, string> = {
+  ㄲ: 'căng',
+  ㄸ: 'căng',
+  ㅃ: 'căng',
+  ㅆ: 'căng',
+  ㅉ: 'căng',
+  ㅋ: 'bật hơi',
+  ㅌ: 'bật hơi',
+  ㅍ: 'bật hơi',
+  ㅊ: 'bật hơi',
+};
+
+const VI_MEDIAL_NO_INIT: Record<string, string> = {
+  ㅏ: 'a',
+  ㅑ: 'da',
+  ㅓ: 'o/ơ',
+  ㅕ: 'dơ',
+  ㅗ: 'ô',
+  ㅛ: 'dô',
+  ㅜ: 'u',
+  ㅠ: 'du',
+  ㅡ: 'ư',
+  ㅣ: 'i',
+  ㅐ: 'e',
+  ㅔ: 'ê',
+  ㅒ: 'de',
+  ㅖ: 'dê',
+  ㅘ: 'oa',
+  ㅙ: 'oe',
+  ㅚ: 'uê',
+  ㅝ: 'uơ',
+  ㅞ: 'uê',
+  ㅟ: 'uy',
+  ㅢ: 'ưi',
+};
+
+const VI_MEDIAL_WITH_INIT: Record<string, string> = {
+  ㅏ: 'a',
+  ㅑ: 'ia',
+  ㅓ: 'o',
+  ㅕ: 'iơ',
+  ㅗ: 'ô',
+  ㅛ: 'iô',
+  ㅜ: 'u',
+  ㅠ: 'iu',
+  ㅡ: 'ư',
+  ㅣ: 'i',
+  ㅐ: 'e',
+  ㅔ: 'ê',
+  ㅒ: 'ie',
+  ㅖ: 'iê',
+  ㅘ: 'oa',
+  ㅙ: 'oe',
+  ㅚ: 'uê',
+  ㅝ: 'uơ',
+  ㅞ: 'uê',
+  ㅟ: 'uy',
+  ㅢ: 'i',
+};
+
+const VI_FINAL_STOP: Record<string, string> = {
+  '': '',
+  ㄱ: 'c',
+  ㄲ: 'c',
+  ㄳ: 'c',
+  ㄺ: 'c',
+  ㅋ: 'c',
+  ㄴ: 'n',
+  ㄵ: 'n',
+  ㄶ: 'n',
+  ㄷ: 't',
+  ㅅ: 't',
+  ㅆ: 't',
+  ㅈ: 't',
+  ㅊ: 't',
+  ㅌ: 't',
+  ㅎ: 't',
+  ㄹ: 'l',
+  ㄼ: 'l',
+  ㄽ: 'l',
+  ㄾ: 'l',
+  ㅀ: 'l',
+  ㅁ: 'm',
+  ㄻ: 'm',
+  ㅂ: 'p',
+  ㅍ: 'p',
+  ㅄ: 'p',
+  ㄿ: 'p',
+  ㅇ: 'ng',
+};
+
+export function vietnameseSyllableApprox(
+  initial: string,
+  medial: string,
+  final = '',
+  options?: { compact?: boolean }
+): string {
+  const compact = options?.compact ?? false;
+  const hasInit = initial !== 'ㅇ';
+  let initStr = VI_INITIAL_BASE[initial] ?? '';
+  let medStr = hasInit
+    ? (VI_MEDIAL_WITH_INIT[medial] ?? '')
+    : (VI_MEDIAL_NO_INIT[medial] ?? '');
+  const finStr = VI_FINAL_STOP[final] ?? '';
+
+  if (!hasInit && medial === 'ㅓ' && finStr) {
+    medStr = 'o';
+  }
+
+  // Vietnamese spelling rules: c -> k before i, e, ê
+  if ((initial === 'ㄱ' || initial === 'ㄲ') && /^[ieê]/.test(medStr)) {
+    initStr = 'k';
+  }
+
+  // Natural Vietnamese tone/rhyme for stop finals (-c, -t, -p)
+  let rhyme = `${medStr}${finStr}`;
+  if (finStr === 'c' || finStr === 't' || finStr === 'p') {
+    const toneMap: Record<string, string> = {
+      ac: 'ác',
+      oc: 'óc',
+      ôc: 'ốc',
+      uc: 'úc',
+      ưc: 'ức',
+      ec: 'éc',
+      êc: 'ếc',
+      ic: 'ích',
+      at: 'át',
+      ot: 'ót',
+      ôt: 'ốt',
+      ut: 'út',
+      ưt: 'ứt',
+      et: 'ét',
+      êt: 'ết',
+      it: 'ít',
+      ap: 'áp',
+      op: 'óp',
+      ôp: 'ốp',
+      up: 'úp',
+      ưp: 'ứp',
+      ep: 'ép',
+      êp: 'ếp',
+      ip: 'íp',
+    };
+    if (toneMap[rhyme]) {
+      rhyme = toneMap[rhyme];
+    }
+  }
+
+  const base = `${initStr}${rhyme}`;
+  const note = VI_MANNER_NOTE[initial];
+  if (!compact && note) {
+    return `${base} (${note})`;
+  }
+  return base;
+}

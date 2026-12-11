@@ -9,6 +9,7 @@ import {
   composeHangul,
   getSyllableLayout,
   romanizeSyllable,
+  vietnameseSyllableApprox,
 } from '../../utils/hangul';
 import { playAudioKey, playKoreanText } from '../../utils/audioEngine';
 
@@ -33,6 +34,10 @@ export const SyllableLabView: React.FC = () => {
   );
   const reading = useMemo(
     () => romanizeSyllable(initial, medial, final),
+    [initial, medial, final]
+  );
+  const viReading = useMemo(
+    () => vietnameseSyllableApprox(initial, medial, final),
     [initial, medial, final]
   );
   const layoutType = useMemo(
@@ -96,6 +101,10 @@ export const SyllableLabView: React.FC = () => {
                 <span className="ml-1 text-slate-600 dark:text-slate-300">
                   = <strong>[{reading}]</strong>
                 </span>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 text-xs font-bold">
+                Đọc kiểu Việt: "{viReading}"
               </div>
 
               <div className="flex items-center gap-2">
@@ -302,6 +311,7 @@ export const SyllableLabView: React.FC = () => {
                   </th>
                   {BASIC_VOWELS_10.map((v, vIdx) => {
                     const syl = composeHangul(c, v) ?? '';
+                    const compactVi = vietnameseSyllableApprox(c, v, '', { compact: true });
                     return (
                       <td key={v} className="p-1">
                         <button
@@ -309,13 +319,20 @@ export const SyllableLabView: React.FC = () => {
                           onClick={() =>
                             void playAudioKey(`syl_${cIdx}_${vIdx}`, 1.0, syl)
                           }
-                          className={`w-full py-1.5 rounded-lg hover:bg-[#1E3A5F] hover:text-white dark:hover:bg-sky-600 transition-colors cursor-pointer ${
-                            matrixHandwriting
-                              ? 'font-kr-pen text-xl'
-                              : 'font-kr-sans text-base font-semibold'
-                          }`}
+                          className="w-full py-1.5 rounded-lg hover:bg-[#1E3A5F] hover:text-white dark:hover:bg-sky-600 transition-colors cursor-pointer group flex flex-col items-center leading-tight"
                         >
-                          {syl}
+                          <span
+                            className={
+                              matrixHandwriting
+                                ? 'font-kr-pen text-xl'
+                                : 'font-kr-sans text-base font-semibold'
+                            }
+                          >
+                            {syl}
+                          </span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 group-hover:text-sky-100 mt-0.5">
+                            {compactVi}
+                          </span>
                         </button>
                       </td>
                     );

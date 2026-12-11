@@ -143,7 +143,7 @@ function buildQuestion(
       displayFontClass: stepCount % 3 === 0 ? 'font-kr-pen' : 'font-kr-sans',
       options,
       correctOptionId: word.id,
-      explanation: `${word.word} [${word.romanization}] nghĩa là "${word.meaningVi}"${
+      explanation: `${word.word} (đọc: "${word.viReading}" · [${word.romanization}]) nghĩa là "${word.meaningVi}"${
         word.note ? ` (${word.note})` : ''
       }.`,
     };
@@ -205,14 +205,14 @@ function buildQuestion(
       id: `q-${Date.now()}-${stepCount}`,
       type: 'blind_write',
       targetLetter: target,
-      promptTitle: `Nghe âm [${target.romanization}] (${target.nameVi}) và tự viết lại chữ Hangul:`,
+      promptTitle: `Nghe âm "${target.viApproxShort}" [${target.romanization}] và tự viết lại chữ Hangul:`,
       promptSubtitle:
         target.variants.length > 1
-          ? `Có thể viết theo kiểu chuẩn hoặc ${handVariant.label.toLowerCase()}`
-          : undefined,
+          ? `Chấm nét khắt khe (đủ nét, đúng thứ tự & chiều bút) · Có thể viết chuẩn hoặc ${handVariant.label.toLowerCase()}`
+          : 'Chấm nét khắt khe (đủ nét, đúng thứ tự & chiều bút)',
       audioKey: target.audioSoundKey,
       audioFallbackText: target.nameKr,
-      explanation: `Chữ cần viết là "${target.char}" (${target.nameKr} [${target.romanization}]). ${target.mnemonic}`,
+      explanation: `Chữ cần viết là "${target.char}" (đọc: "${target.viApproxShort}" · [${target.romanization}]). ${target.mnemonic}`,
     };
   }
 
@@ -264,21 +264,21 @@ function buildQuestion(
       .sort(() => Math.random() - 0.5)
       .map((l) => ({
         id: l.id,
-        label: `[${l.romanization}] · ${l.nameVi}`,
-        sub: l.nameKr,
+        label: `"${l.viApproxShort}" · [${l.romanization}]`,
+        sub: `${l.nameKr} (${l.nameVi})`,
       }));
     return {
       id: `q-${Date.now()}-${stepCount}`,
       type: 'print_to_reading',
       targetLetter: target,
-      promptTitle: 'Chữ Hangul này phát âm là gì?',
+      promptTitle: 'Chữ Hangul này đọc theo tiếng Việt là gì?',
       audioKey: target.audioSoundKey,
       audioFallbackText: target.nameKr,
       displayChar: target.char,
       displayFontClass: 'font-kr-sans',
       options,
       correctOptionId: target.id,
-      explanation: `${target.char} (${target.nameKr}) đọc gần như [${target.romanization}] — ${target.vietnameseApprox}.`,
+      explanation: `${target.char} (${target.nameKr}) đọc kiểu Việt: "${target.viApproxShort}" [${target.romanization}] — ${target.vietnameseApprox}.`,
     };
   }
 
@@ -299,7 +299,7 @@ function buildQuestion(
     audioFallbackText: target.nameKr,
     options,
     correctOptionId: target.id,
-    explanation: `Âm bạn vừa nghe là "${target.char}" (${target.nameKr} [${target.romanization}]). ${target.vietnameseApprox}.`,
+    explanation: `Âm bạn vừa nghe là "${target.char}" (đọc: "${target.viApproxShort}" · [${target.romanization}]). ${target.vietnameseApprox}.`,
   };
 }
 
@@ -412,7 +412,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const handleCanvasEvaluated = (res: StrokeEvaluationResult) => {
     setWriteEval(res);
     if (!answered) {
-      const ok = res.score >= 55;
+      const ok = res.score >= 74 && (res.grade === 'good' || res.grade === 'excellent');
       setAnswered(true);
       setIsCorrect(ok);
       setSessionStats((s) => ({

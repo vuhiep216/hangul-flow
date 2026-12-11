@@ -4,6 +4,7 @@ import {
   decomposeHangul,
   getSyllableLayout,
   romanizeSyllable,
+  vietnameseSyllableApprox,
 } from '../hangul';
 
 describe('Hangul Unicode composition & decomposition', () => {
@@ -47,5 +48,16 @@ describe('Hangul Unicode composition & decomposition', () => {
     expect(romanizeSyllable('ㅎ', 'ㅏ', 'ㄴ')).toBe('han');
     expect(romanizeSyllable('ㅇ', 'ㅏ')).toBe('a');
     expect(romanizeSyllable('ㅅ', 'ㅣ')).toBe('shi');
+  });
+
+  it('generates natural Vietnamese phonetic approximations', () => {
+    expect(vietnameseSyllableApprox('ㅎ', 'ㅏ', 'ㄴ')).toBe('han');
+    expect(vietnameseSyllableApprox('ㅇ', 'ㅓ')).toBe('o/ơ');
+    expect(vietnameseSyllableApprox('ㅇ', 'ㅗ')).toBe('ô');
+    expect(vietnameseSyllableApprox('ㅇ', 'ㅡ')).toBe('ư');
+    expect(vietnameseSyllableApprox('ㄱ', 'ㅣ')).toBe('ki');
+    expect(vietnameseSyllableApprox('ㄱ', 'ㅜ')).toBe('cu');
+    expect(vietnameseSyllableApprox('ㅋ', 'ㅓ')).toBe('kho (bật hơi)');
+    expect(vietnameseSyllableApprox('ㅋ', 'ㅓ', '', { compact: true })).toBe('kho');
   });
 });
