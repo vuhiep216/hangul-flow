@@ -70,7 +70,17 @@ describe('Curriculum & Offline Assets Integrity', () => {
       const diskPath = path.join(PUBLIC_DIR, rel.replace(/^\//, ''));
       expect(fs.existsSync(diskPath), `Missing audio file ${diskPath}`).toBe(true);
       const stat = fs.statSync(diskPath);
-      expect(stat.size).toBeGreaterThan(500);
+      expect(stat.size).toBeGreaterThan(1500);
     }
+
+    // Ensure distinct audio files do not contain identical silent/stub payloads
+    const sampleKeys = ['v_a', 'c_hieut_sound', 'w_annyeonghaseyo', 'bat_word_chaek', 'c_giyeok_name'];
+    const samplePayloads = new Set(
+      sampleKeys.map((k) => {
+        const diskPath = path.join(PUBLIC_DIR, AUDIO_KEY_TO_PATH[k].replace(/^\//, ''));
+        return Array.from(fs.readFileSync(diskPath)).join(',');
+      })
+    );
+    expect(samplePayloads.size).toBe(sampleKeys.length);
   });
 });

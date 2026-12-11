@@ -204,7 +204,7 @@ async function generateClip(task, tmpDir) {
   // Skip if non-empty already exists
   try {
     const stat = await fs.stat(outPath);
-    if (stat.size > 500) {
+    if (stat.size > 1500) {
       return false;
     }
   } catch {
