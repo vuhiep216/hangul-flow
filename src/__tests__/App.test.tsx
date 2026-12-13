@@ -129,4 +129,49 @@ describe('HangulFlow App UI integration', () => {
     expect(container.textContent).toContain('Bản Đồ Thành Thạo 40 Chữ Cái Hangul');
     expect(container.textContent).toContain('Trên iPhone / iPad (Safari)');
   });
+
+  it('navigates 8-lesson roadmap, pitch rules, 9 pronunciation rules, and conversations', () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    const clickBtn = (text: string) => {
+      const btn = Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes(text)
+      );
+      expect(btn, `Expected button containing "${text}"`).toBeTruthy();
+      act(() => {
+        btn!.click();
+      });
+    };
+
+    clickBtn('Lộ trình 8 Bài');
+    expect(container.textContent).toContain('Triết lý Thiên (ㆍ) · Địa (ㅡ) · Nhân (ㅣ)');
+    expect(container.textContent).toContain('Bài 6: 9 Quy tắc phát âm & Biến âm cơ bản');
+
+    clickBtn('6. Trọng âm Seoul');
+    expect(container.textContent).toContain('4 Quy Tắc Trọng Âm Chuẩn Seoul');
+    expect(container.textContent).toContain('가게');
+    expect(container.textContent).toContain('꽃집');
+
+    clickBtn('7. 9 Quy tắc biến âm');
+    expect(container.textContent).toContain('9 Quy Tắc Phát Âm & Biến Âm Cơ Bản');
+    expect(container.textContent).toContain('[추카]');
+    expect(container.textContent).toContain('[가치]');
+
+    clickBtn('8. Chào hỏi & Lớp học');
+    expect(container.textContent).toContain('저는 투이예요.');
+    expect(container.textContent).toContain('초급 1에서 만나요.');
+
+    // Test interactive -예요 / -이에요 copula selector with batchim name 란
+    const input = container.querySelector('input[aria-label="Nhập tên bằng Hangul"]') as HTMLInputElement;
+    expect(input).toBeTruthy();
+    clickBtn('란 · Lan');
+    expect(container.textContent).toContain('저는 란이에요.');
+
+    // Switch to Practice -> 9 Quy tắc biến âm
+    clickBtn('Luyện Liên Tục');
+    clickBtn('9 Quy tắc biến âm (Bài 6)');
+    expect(container.textContent).toContain('Áp dụng Quy tắc phát âm Bài 6');
+  });
 });

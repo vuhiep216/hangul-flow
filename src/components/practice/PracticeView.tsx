@@ -10,6 +10,11 @@ import {
 } from 'lucide-react';
 import { HANGUL_LETTERS } from '../../data/hangulLetters';
 import { BEGINNER_WORDS } from '../../data/batchimAndWords';
+import {
+  CLASSROOM_EXPRESSIONS,
+  PITCH_ACCENT_RULES,
+  PRONUNCIATION_RULES,
+} from '../../data/starterCourse';
 import type {
   HangulLetter,
   PracticeFilter,
@@ -31,6 +36,7 @@ interface PracticeViewProps {
   cards: Record<string, SrsCardState>;
   initialFilter?: PracticeFilter;
   onRecordAnswer: (letterId: string, correct: boolean) => void;
+  onRecordQuizAttempt?: (correct: boolean) => void;
 }
 
 interface PracticeOption {
@@ -68,6 +74,54 @@ const FILTER_OPTIONS: { id: PracticeFilter; label: string }[] = [
   { id: 'vowels', label: 'Nguyên âm' },
   { id: 'consonants', label: 'Phụ âm' },
   { id: 'batchim_words', label: 'Từ vựng & Batchim' },
+  { id: 'pitch_accent', label: 'Trọng âm Seoul (Bài 3 & 5)' },
+  { id: 'pronunciation_rules', label: '9 Quy tắc biến âm (Bài 6)' },
+  { id: 'greetings_classroom', label: 'Chào hỏi & Lớp học (Bài 7–8)' },
+];
+
+const SITUATIONAL_GREETING_QUESTIONS = [
+  {
+    prompt: 'Bạn đến nhà cô giáo chơi và chuẩn bị ra về (cô ở lại trong nhà). Bạn chào cô thế nào?',
+    correct: '안녕히 계세요.',
+    distractors: ['안녕히 가세요.', '괜찮아요.', '아니에요.'],
+    explanation:
+      'Người RA VỀ nói với người Ở LẠI là "안녕히 계세요." [안녕히 게세요] ("Ở lại bình an nhé"). Nếu nói 가세요 là bảo cô đi ra ngoài đấy!',
+  },
+  {
+    prompt: 'Khách hàng rời cửa hàng của bạn đi về, bạn (nhân viên ở lại) chào khách thế nào?',
+    correct: '안녕히 가세요.',
+    distractors: ['안녕히 계세요.', '고마워요.', '미안해요.'],
+    explanation:
+      'Người Ở LẠI chào người RA VỀ là "안녕히 가세요." ("Đi bình an nhé"). Nếu cả hai cùng ra về cũng đều nói câu này.',
+  },
+  {
+    prompt: 'Cách nói "Cảm ơn" trang trọng (dùng trong công sở, với bề trên/khách hàng) là câu nào?',
+    correct: '감사합니다.',
+    distractors: ['고마워요.', '죄송합니다.', '아니에요.'],
+    explanation:
+      '감사합니다 [감사함니다] là dạng trang trọng của lời cảm ơn (ㅂ gặp ㄴ biến âm thành ㅁ). 고마워요 dùng thân mật lịch sự hằng ngày.',
+  },
+  {
+    prompt: 'Khi ai đó nói cảm ơn bạn ("고마워요."), bạn đáp lại "Không có gì" bằng câu nào?',
+    correct: '아니에요.',
+    distractors: ['아니요.', '괜찮아요.', '미안해요.'],
+    explanation:
+      'Đáp lại lời cảm ơn là "아니에요." ("Không có gì / Không phải đâu ạ"). Lưu ý phân biệt với "아니요" (= Không / No).',
+  },
+  {
+    prompt: 'Khi ai đó lỡ dẫm vào chân bạn và nói "미안해요.", bạn đáp lại "Không sao đâu" thế nào?',
+    correct: '괜찮아요.',
+    distractors: ['아니에요.', '좋아요.', '고마워요.'],
+    explanation:
+      '"괜찮아요." đọc là [괜차나요] (Patchim đôi ㄶ gặp 아: ㅎ câm, nối ㄴ) nghĩa là "Không sao đâu".',
+  },
+  {
+    prompt: 'Điền đuôi đúng cho câu tự giới thiệu tên có Batchim: "저는 란___." (Tôi là Lan)',
+    correct: '이에요',
+    distractors: ['예요', '하세요', '가세요'],
+    explanation:
+      'Tên "란" kết thúc bằng Batchim ㄴ nên phải đi với "-이에요" → "저는 란이에요." [저는 라니에요]. (Không Batchim mới dùng -예요).',
+  },
 ];
 
 const HANDWRITING_FONTS = ['font-kr-pen', 'font-kr-casual'] as const;
@@ -129,7 +183,7 @@ function buildQuestion(
       .map((w) => ({
         id: w.id,
         label: askAudio ? w.word : `${w.meaningVi} [${w.romanization}]`,
-        sub: askAudio ? w.meaningVi : undefined,
+        sub: askAudio ? w.meaningVi : w.phoneticKr,
       }));
     return {
       id: `q-${Date.now()}-${stepCount}`,
@@ -143,9 +197,134 @@ function buildQuestion(
       displayFontClass: stepCount % 3 === 0 ? 'font-kr-pen' : 'font-kr-sans',
       options,
       correctOptionId: word.id,
-      explanation: `${word.word} (đọc: "${word.viReading}" · [${word.romanization}]) nghĩa là "${word.meaningVi}"${
+      explanation: `${word.word}${word.phoneticKr ? ` ${word.phoneticKr}` : ''} (đọc: "${word.viReading}" · [${word.romanization}]) nghĩa là "${word.meaningVi}"${
         word.note ? ` (${word.note})` : ''
       }.`,
+    };
+  }
+
+  // Pitch Accent Rules (Lessons 3 & 5)
+  if (filter === 'pitch_accent') {
+    const allItems = PITCH_ACCENT_RULES.flatMap((rule) =>
+      rule.examples.map((ex) => ({ rule, ex }))
+    );
+    const picked = allItems[Math.floor(Math.random() * allItems.length)];
+    const options: PracticeOption[] = PITCH_ACCENT_RULES.map((r) => ({
+      id: r.id,
+      label: r.title.replace(/^\d+\.\s*/, ''),
+      sub: `${r.badge} · Bài ${r.lessonNumber}`,
+    }));
+    return {
+      id: `q-${Date.now()}-${stepCount}`,
+      type: 'pitch_accent_quiz',
+      promptTitle: `Từ "${picked.ex.word}" (${picked.ex.meaningVi}) đọc theo quy tắc trọng âm nào?`,
+      promptSubtitle: 'Dựa vào phụ âm đầu của âm tiết 1 và xem có Batchim tắc (-k, -t, -p) hay không',
+      audioFallbackText: picked.ex.word,
+      displayChar: picked.ex.word,
+      displayFontClass: 'font-kr-sans',
+      options,
+      correctOptionId: picked.rule.id,
+      explanation: `${picked.ex.word} đọc "${picked.ex.slideReading}" (${picked.ex.contour}) theo ${picked.rule.title}. ${picked.rule.summary}`,
+    };
+  }
+
+  // 9 Pronunciation Rules (Lesson 6)
+  if (filter === 'pronunciation_rules') {
+    const allItems = PRONUNCIATION_RULES.flatMap((rule) =>
+      rule.subRules.flatMap((sub) =>
+        sub.examples.map((ex) => ({ rule, sub, ex }))
+      )
+    );
+    const picked = allItems[Math.floor(Math.random() * allItems.length)];
+    const rawDistractors = new Set<string>();
+    if (picked.ex.wrongReading && picked.ex.wrongReading !== picked.ex.phonetic) {
+      rawDistractors.add(picked.ex.wrongReading);
+    }
+    const literal = `[${picked.ex.word}]`;
+    if (literal !== picked.ex.phonetic) {
+      rawDistractors.add(literal);
+    }
+    const otherPhonetics = allItems
+      .filter((x) => x.ex.phonetic !== picked.ex.phonetic)
+      .sort(() => Math.random() - 0.5);
+    for (const item of otherPhonetics) {
+      if (rawDistractors.size >= 3) break;
+      if (item.ex.word.length === picked.ex.word.length || rawDistractors.size >= 2) {
+        rawDistractors.add(item.ex.phonetic);
+      }
+    }
+    const distractors = Array.from(rawDistractors).slice(0, 3);
+    const options: PracticeOption[] = [
+      { id: picked.ex.phonetic, label: picked.ex.phonetic },
+      ...distractors.map((d, i) => ({
+        id: `d_${i}_${d}`,
+        label: d,
+      })),
+    ].sort(() => Math.random() - 0.5);
+
+    return {
+      id: `q-${Date.now()}-${stepCount}`,
+      type: 'pronunciation_rule_quiz',
+      promptTitle: `Áp dụng Quy tắc phát âm Bài 6, từ "${picked.ex.word}" (${picked.ex.meaningVi}) đọc chuẩn là gì?`,
+      promptSubtitle: `Gợi ý: Quy tắc ${picked.rule.number} (${picked.rule.titleVi})`,
+      audioFallbackText: picked.ex.word,
+      displayChar: picked.ex.word,
+      displayFontClass: 'font-kr-sans',
+      options,
+      correctOptionId: picked.ex.phonetic,
+      explanation: `${picked.ex.word} → ${picked.ex.phonetic} (${picked.ex.meaningVi}). Quy tắc ${picked.rule.number}: ${picked.sub.formula}.${
+        picked.ex.note ? ` (${picked.ex.note})` : ''
+      }`,
+    };
+  }
+
+  // Greetings & Classroom Expressions (Lessons 7 & 8)
+  if (filter === 'greetings_classroom') {
+    const allClassItems = CLASSROOM_EXPRESSIONS.flatMap((g) => g.items);
+    if (stepCount % 2 === 0) {
+      const q =
+        SITUATIONAL_GREETING_QUESTIONS[
+          Math.floor(Math.random() * SITUATIONAL_GREETING_QUESTIONS.length)
+        ];
+      const options: PracticeOption[] = [
+        { id: q.correct, label: q.correct },
+        ...q.distractors.map((d) => ({ id: d, label: d })),
+      ].sort(() => Math.random() - 0.5);
+      return {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'conversation_quiz',
+        promptTitle: q.prompt,
+        promptSubtitle: 'Giao tiếp nhập môn (Bài 7)',
+        audioFallbackText: q.correct,
+        options,
+        correctOptionId: q.correct,
+        explanation: q.explanation,
+      };
+    }
+
+    const item = allClassItems[Math.floor(Math.random() * allClassItems.length)];
+    const distractors = allClassItems
+      .filter((x) => x.id !== item.id)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const options: PracticeOption[] = [item, ...distractors]
+      .sort(() => Math.random() - 0.5)
+      .map((x) => ({
+        id: x.id,
+        label: x.meaningVi,
+        sub: x.phonetic,
+      }));
+    return {
+      id: `q-${Date.now()}-${stepCount}`,
+      type: 'conversation_quiz',
+      promptTitle: 'Câu dùng trong lớp học này có nghĩa là gì?',
+      promptSubtitle: 'Từ vựng lớp học 교실용어 (Bài 8)',
+      audioFallbackText: item.korean,
+      displayChar: item.korean,
+      displayFontClass: 'font-kr-sans',
+      options,
+      correctOptionId: item.id,
+      explanation: `${item.korean} ${item.phonetic} (${item.viApprox}) nghĩa là "${item.meaningVi}". ${item.usageNote}`,
     };
   }
 
@@ -307,6 +486,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   cards,
   initialFilter = 'smart',
   onRecordAnswer,
+  onRecordQuizAttempt,
 }) => {
   const [filter, setFilter] = useState<PracticeFilter>(initialFilter);
   const [stepCount, setStepCount] = useState(0);
@@ -384,11 +564,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       }));
       if (question.targetLetter) {
         onRecordAnswer(question.targetLetter.id, ok);
+      } else {
+        onRecordQuizAttempt?.(ok);
       }
       // Play audio confirmation on answer
       playPromptAudio(question, 1.0);
     },
-    [answered, question, onRecordAnswer, playPromptAudio]
+    [answered, question, onRecordAnswer, onRecordQuizAttempt, playPromptAudio]
   );
 
   const submitSyllableBuild = () => {
@@ -507,7 +689,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   ? 'Thử thách tự viết'
                   : question.type === 'print_to_reading'
                     ? 'Đọc mặt chữ'
-                    : 'Luyện nghe chọn chữ'}
+                    : question.type === 'pitch_accent_quiz'
+                      ? 'Trọng âm chuẩn Seoul'
+                      : question.type === 'pronunciation_rule_quiz'
+                        ? 'Quy tắc phát âm & biến âm'
+                        : question.type === 'conversation_quiz'
+                          ? 'Chào hỏi & Giao tiếp lớp học'
+                          : 'Luyện nghe chọn chữ'}
           </span>
 
           <div className="flex items-center gap-1.5">
@@ -543,7 +731,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         {/* Display Stimulus (for reading / handwriting questions) */}
         {(question.displayChar || question.displayVariantSvgD) && (
           <div className="flex justify-center">
-            <div className="w-36 h-36 rounded-3xl bg-[#FAF7F2] dark:bg-slate-800 border-2 border-stone-200 dark:border-slate-700 flex items-center justify-center shadow-inner">
+            <div className="min-w-36 px-5 h-36 rounded-3xl bg-[#FAF7F2] dark:bg-slate-800 border-2 border-stone-200 dark:border-slate-700 flex items-center justify-center shadow-inner">
               {question.displayVariantSvgD ? (
                 <svg viewBox="0 0 100 100" className="w-28 h-28">
                   {question.displayVariantSvgD.map((d, idx) => (
@@ -563,7 +751,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 <span
                   className={`${
                     question.displayFontClass ?? 'font-kr-sans'
-                  } text-7xl font-bold text-[#1E3A5F] dark:text-sky-300 select-none`}
+                  } ${
+                    (question.displayChar?.length ?? 0) > 2
+                      ? 'text-4xl sm:text-5xl'
+                      : 'text-7xl'
+                  } font-bold text-[#1E3A5F] dark:text-sky-300 select-none`}
                 >
                   {question.displayChar}
                 </span>
@@ -605,8 +797,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   </span>
                   <div
                     className={`${
-                      question.type === 'print_to_reading'
-                        ? 'text-base sm:text-lg font-bold'
+                      question.type === 'print_to_reading' ||
+                      question.type === 'pitch_accent_quiz' ||
+                      question.type === 'pronunciation_rule_quiz' ||
+                      question.type === 'conversation_quiz'
+                        ? 'font-kr-sans text-base sm:text-lg font-bold'
                         : 'font-kr-sans text-3xl sm:text-4xl font-bold'
                     }`}
                   >

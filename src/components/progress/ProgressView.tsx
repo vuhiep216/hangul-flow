@@ -12,6 +12,7 @@ import {
   Dumbbell,
 } from 'lucide-react';
 import { HANGUL_LETTERS } from '../../data/hangulLetters';
+import { COURSE_LESSONS } from '../../data/starterCourse';
 import type { MasteryLevel, PracticeFilter, UserProgressData } from '../../types/hangul';
 import { getMasteryLevel } from '../../utils/srs';
 import { exportProgressJson, importProgressJson } from '../../utils/storage';
@@ -24,6 +25,7 @@ interface ProgressViewProps {
   onPromptInstall: () => void;
   onImportProgress: (next: UserProgressData) => void;
   onResetProgress: () => void;
+  onToggleLessonComplete?: (lessonNumber: number) => void;
   onStartPractice: (filter: PracticeFilter) => void;
 }
 
@@ -45,11 +47,13 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   onPromptInstall,
   onImportProgress,
   onResetProgress,
+  onToggleLessonComplete,
   onStartPractice,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const completedLessonsSet = new Set(progress.completedLessons ?? []);
 
   const counts = HANGUL_LETTERS.reduce(
     (acc, l) => {
@@ -189,15 +193,78 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </div>
       </div>
 
+      {/* 8-Lesson Starter Course Progress */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-stone-200/80 dark:border-slate-800 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="font-bold text-base text-[#1E3A5F] dark:text-sky-300">
+              Tiến Độ Khóa Nhập Môn (8 Bài Giảng)
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {completedLessonsSet.size} / {COURSE_LESSONS.length} bài đã đánh dấu hoàn thành (chạm vào bài để cập nhật)
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => onStartPractice('pitch_accent')}
+              className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-semibold hover:bg-[#1E3A5F] hover:text-white cursor-pointer"
+            >
+              Luyện Trọng âm
+            </button>
+            <button
+              type="button"
+              onClick={() => onStartPractice('pronunciation_rules')}
+              className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-semibold hover:bg-[#1E3A5F] hover:text-white cursor-pointer"
+            >
+              Luyện 9 Quy tắc biến âm
+            </button>
+            <button
+              type="button"
+              onClick={() => onStartPractice('greetings_classroom')}
+              className="px-2.5 py-1.5 rounded-xl bg-stone-100 dark:bg-slate-800 text-xs font-semibold hover:bg-[#1E3A5F] hover:text-white cursor-pointer"
+            >
+              Luyện Chào hỏi & Lớp học
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {COURSE_LESSONS.map((lesson) => {
+            const done = completedLessonsSet.has(lesson.lessonNumber);
+            return (
+              <button
+                key={lesson.lessonNumber}
+                type="button"
+                onClick={() => onToggleLessonComplete?.(lesson.lessonNumber)}
+                className={`rounded-xl p-2.5 border text-left transition-colors cursor-pointer ${
+                  done
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200'
+                    : 'bg-stone-50 border-stone-200 text-slate-700 dark:bg-slate-800/70 dark:border-slate-700 dark:text-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span>Bài {lesson.lessonNumber}</span>
+                  <span>{done ? '✓ Xong' : 'Chưa xong'}</span>
+                </div>
+                <div className="font-kr-sans text-xs font-semibold truncate mt-0.5">
+                  {lesson.titleKr}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Offline & Cross-Device Install Center */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-stone-200/80 dark:border-slate-800 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-base text-[#1E3A5F] dark:text-sky-300 flex items-center gap-2">
-              <WifiOff className="w-4 h-4" /> Trạng Thái Offline & Cài App
+              <WifiOff className="w-4 h-4 shrink-0" /> Trạng Thái Offline & Cài App
             </h3>
             <span
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+              className={`shrink-0 whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full ${
                 offlineReady
                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                   : 'bg-stone-100 text-stone-700 dark:bg-slate-800 dark:text-slate-300'

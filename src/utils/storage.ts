@@ -13,12 +13,21 @@ export function createDefaultProgress(): UserProgressData {
   return {
     version: 1,
     cards: {},
+    completedLessons: [],
     streak: 0,
     lastStudyDate: null,
     totalReviews: 0,
     totalCorrect: 0,
     theme: 'light',
   };
+}
+
+function sanitizeCompletedLessons(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const valid = raw
+    .map((n) => Number(n))
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 8);
+  return Array.from(new Set(valid)).sort((a, b) => a - b);
 }
 
 export function loadProgress(): UserProgressData {
@@ -31,6 +40,7 @@ export function loadProgress(): UserProgressData {
     return {
       version: 1,
       cards: parsed.cards && typeof parsed.cards === 'object' ? parsed.cards : {},
+      completedLessons: sanitizeCompletedLessons(parsed.completedLessons),
       streak: typeof parsed.streak === 'number' ? parsed.streak : 0,
       lastStudyDate: typeof parsed.lastStudyDate === 'string' ? parsed.lastStudyDate : null,
       totalReviews: typeof parsed.totalReviews === 'number' ? parsed.totalReviews : 0,
@@ -98,6 +108,7 @@ export function importProgressJson(raw: string): UserProgressData {
   return {
     version: 1,
     cards: sanitizedCards,
+    completedLessons: sanitizeCompletedLessons(parsed.completedLessons),
     streak: Number(parsed.streak) || 0,
     lastStudyDate: typeof parsed.lastStudyDate === 'string' ? parsed.lastStudyDate : null,
     totalReviews: Number(parsed.totalReviews) || 0,

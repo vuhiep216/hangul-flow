@@ -185,8 +185,8 @@ export const AppShell: React.FC<AppShellProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 md:pl-64 lg:pl-72 pb-24 md:pb-8">
-        <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6">{children}</div>
+      <main className="flex-1 min-w-0 w-full md:pl-64 lg:pl-72 pb-24 md:pb-8">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 min-w-0">{children}</div>
       </main>
 
       {/* Mobile Bottom Tab Bar */}

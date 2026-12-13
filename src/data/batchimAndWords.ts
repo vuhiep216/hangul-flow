@@ -17,6 +17,12 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'chéc',
     exampleWordMeaning: 'quyển sách',
     exampleWordAudioKey: 'bat_word_chaek',
+    extraWords: [
+      { word: '속', phonetic: '[속]', viReading: 'sốc', meaningVi: 'bên trong' },
+      { word: '수박', phonetic: '[수박]', viReading: 'su-bạc', meaningVi: 'quả dưa hấu' },
+      { word: '부엌', phonetic: '[부억]', viReading: 'bù-oọc', meaningVi: 'nhà bếp' },
+      { word: '밖', phonetic: '[박]', viReading: 'pạc / bạc', meaningVi: 'bên ngoài' },
+    ],
   },
   {
     id: 'n',
@@ -34,6 +40,12 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'xan',
     exampleWordMeaning: 'ngọn núi',
     exampleWordAudioKey: 'bat_word_san',
+    extraWords: [
+      { word: '문', phonetic: '[문]', viReading: 'mun / mùn', meaningVi: 'cánh cửa' },
+      { word: '손', phonetic: '[손]', viReading: 'sôn', meaningVi: 'bàn tay' },
+      { word: '눈', phonetic: '[눈]', viReading: 'nun', meaningVi: 'đôi mắt / tuyết' },
+      { word: '편지', phonetic: '[편지]', viReading: 'phyon-ji', meaningVi: 'bức thư' },
+    ],
   },
   {
     id: 't',
@@ -51,6 +63,15 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'cốt (căng)',
     exampleWordMeaning: 'bông hoa',
     exampleWordAudioKey: 'bat_word_kkot',
+    extraWords: [
+      { word: '옷', phonetic: '[옫]', viReading: 'ốt', meaningVi: 'quần áo' },
+      { word: '끝', phonetic: '[끋]', viReading: 'cứt', meaningVi: 'kết thúc / hết' },
+      { word: '낮', phonetic: '[낟]', viReading: 'nạt', meaningVi: 'ban ngày' },
+      { word: '숟가락', phonetic: '[숟까락]', viReading: 'sụt-ca-rạc', meaningVi: 'cái thìa / muỗng' },
+      { word: '듣다', phonetic: '[듣따]', viReading: 'tựt-ta', meaningVi: 'nghe' },
+      { word: '있다', phonetic: '[읻따]', viReading: 'ịt-ta', meaningVi: 'có' },
+      { word: '좋다', phonetic: '[조타]', viReading: 'chô-tha', meaningVi: 'tốt / thích', note: 'ㅎ + ㄷ hòa thành ㅌ bật hơi' },
+    ],
   },
   {
     id: 'l',
@@ -59,7 +80,7 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     members: ['ㄹ'],
     romanization: '-l',
     vietnameseTip:
-      'Khi đứng cuối âm tiết, ㄹ KHÔNG đọc là "r" mà uốn đầu lưỡi chạm nhẹ lợi trên thành âm -l.',
+      'CẢNH BÁO QUAN TRỌNG (Bài 4): 80–90% người Việt hay đọc nhầm ㄹ cuối thành -n! Khi đứng cuối (Batchim), KHÔNG đọc là "r" hay "-n" mà phải uốn cong đầu lưỡi chạm mặt sau răng cửa trên thành âm -l (tránh nhầm 말 ≠ 만, 물 ≠ 문).',
     exampleSyllable: '알',
     exampleSyllableVi: 'al',
     exampleAudioKey: 'bat_l',
@@ -68,6 +89,12 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'mul',
     exampleWordMeaning: 'nước',
     exampleWordAudioKey: 'bat_word_mul',
+    extraWords: [
+      { word: '말', phonetic: '[말]', viReading: 'mal', meaningVi: 'con ngựa / lời nói' },
+      { word: '술', phonetic: '[술]', viReading: 'sul', meaningVi: 'rượu' },
+      { word: '달', phonetic: '[달]', viReading: 'tal / đal', meaningVi: 'mặt trăng / tháng' },
+      { word: '얼굴', phonetic: '[얼굴]', viReading: 'ol-gul', meaningVi: 'khuôn mặt', note: 'Uốn cong lưỡi ở cả 2 âm tiết' },
+    ],
   },
   {
     id: 'm',
@@ -85,6 +112,12 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'pam',
     exampleWordMeaning: 'ban đêm / hạt dẻ',
     exampleWordAudioKey: 'bat_word_bam',
+    extraWords: [
+      { word: '솜', phonetic: '[솜]', viReading: 'sôm', meaningVi: 'bông gòn' },
+      { word: '꿈', phonetic: '[꿈]', viReading: 'cum (căng)', meaningVi: 'giấc mơ / ước mơ' },
+      { word: '삼', phonetic: '[삼]', viReading: 'sam', meaningVi: 'số 3 (Hán-Hàn)' },
+      { word: '김치', phonetic: '[김치]', viReading: 'kim-chi', meaningVi: 'món kim chi' },
+    ],
   },
   {
     id: 'p',
@@ -102,6 +135,12 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'pạp',
     exampleWordMeaning: 'cơm',
     exampleWordAudioKey: 'bat_word_bap',
+    extraWords: [
+      { word: '앞', phonetic: '[압]', viReading: 'ạp', meaningVi: 'phía trước' },
+      { word: '입', phonetic: '[입]', viReading: 'ịp', meaningVi: 'cái miệng' },
+      { word: '잎', phonetic: '[입]', viReading: 'ịp', meaningVi: 'chiếc lá', note: 'Đọc giống hệt 입' },
+      { word: '숲', phonetic: '[숩]', viReading: 'súp', meaningVi: 'khu rừng' },
+    ],
   },
   {
     id: 'ng',
@@ -119,6 +158,10 @@ export const BATCHIM_GROUPS: BatchimGroup[] = [
     exampleWordVi: 'pang',
     exampleWordMeaning: 'căn phòng',
     exampleWordAudioKey: 'bat_word_bang',
+    extraWords: [
+      { word: '강', phonetic: '[강]', viReading: 'càng', meaningVi: 'dòng sông' },
+      { word: '공', phonetic: '[공]', viReading: 'công', meaningVi: 'quả bóng / số 0' },
+    ],
   },
 ];
 
@@ -206,4 +249,57 @@ export const BEGINNER_WORDS: BeginnerWord[] = [
   { id: 'joayo', word: '좋아요', romanization: 'jo-a-yo', viReading: 'chô-a-dô', meaningVi: 'Thích / Tốt quá', tier: 3, audioKey: 'w_joayo', note: 'ㅎ ở giữa bị câm nhẹ' },
   { id: 'masisseoyo', word: '맛있어요', romanization: 'ma-si-sseo-yo', viReading: 'ma-xi-xo-dô', meaningVi: 'Ngon quá', tier: 3, audioKey: 'w_masisseoyo' },
   { id: 'bangawoyo', word: '반가워요', romanization: 'ban-ga-wo-yo', viReading: 'pan-ga-uơ-dô', meaningVi: 'Rất vui được gặp', tier: 3, audioKey: 'w_bangawoyo' },
+
+  // Expanded Starter Course Vocabulary (Lessons 2, 3, 4, 5, 7, 8)
+  // Tier 1 (Lesson 2–3: Basic CV & Huyền–Ngang / Ngang–Ngang)
+  { id: 'yeou', word: '여우', romanization: 'yeo-u', viReading: 'yo-u', meaningVi: 'con cáo', tier: 1, lessonNumber: 2, pitchPattern: 'huyen_ngang' },
+  { id: 'gage', word: '가게', romanization: 'ga-ge', viReading: 'cà-kê', meaningVi: 'cửa hàng / tiệm tạp hóa', tier: 1, lessonNumber: 3, pitchPattern: 'huyen_ngang', note: 'Âm đầu ㄱ hạ giọng, âm hai rõ "gê"' },
+  { id: 'gudu', word: '구두', romanization: 'gu-du', viReading: 'cù-đu', meaningVi: 'giày da / giày công sở', tier: 1, lessonNumber: 2, pitchPattern: 'huyen_ngang' },
+  { id: 'nabi', word: '나비', romanization: 'na-bi', viReading: 'nà-bi', meaningVi: 'con bướm', tier: 1, lessonNumber: 3, pitchPattern: 'huyen_ngang' },
+  { id: 'dari', word: '다리', romanization: 'da-ri', viReading: 'tà-ri', meaningVi: 'cái chân / cây cầu', tier: 1, lessonNumber: 3, pitchPattern: 'huyen_ngang' },
+  { id: 'binu', word: '비누', romanization: 'bi-nu', viReading: 'bì-nu', meaningVi: 'xà phòng / cục xà bông', tier: 1, lessonNumber: 3, pitchPattern: 'huyen_ngang' },
+  { id: 'sae', word: '새', romanization: 'sae', viReading: 'xe', meaningVi: 'con chim', tier: 1, lessonNumber: 2 },
+  { id: 'hae', word: '해', romanization: 'hae', viReading: 'he', meaningVi: 'mặt trời', tier: 1, lessonNumber: 2 },
+  { id: 'radio', word: '라디오', romanization: 'ra-di-o', viReading: 'rà-đi-ô', meaningVi: 'đài radio', tier: 1, lessonNumber: 3, pitchPattern: 'huyen_ngang', note: '3 âm tiết: Huyền – Ngang – Ngang' },
+  { id: 'sori', word: '소리', romanization: 'so-ri', viReading: 'sô-ri', meaningVi: 'âm thanh / tiếng động', tier: 1, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+  { id: 'pari', word: '파리', romanization: 'pa-ri', viReading: 'pha-ri', meaningVi: 'con ruồi / thủ đô Paris', tier: 1, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+  { id: 'haru', word: '하루', romanization: 'ha-ru', viReading: 'ha-ru', meaningVi: 'một ngày', tier: 1, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+
+  // Tier 2 (Lesson 2–3: Compound vowels, aspirated & tense consonants)
+  { id: 'chaeso', word: '채소', romanization: 'chae-so', viReading: 'che-xô', meaningVi: 'rau củ', tier: 2, lessonNumber: 2, pitchPattern: 'ngang_ngang', note: 'ㅊ bật hơi mạnh' },
+  { id: 'oppa', word: '오빠', romanization: 'o-ppa', viReading: 'ồ-pa', meaningVi: 'anh trai (em gái gọi)', tier: 2, lessonNumber: 3, pitchPattern: 'huyen_ngang' },
+  { id: 'teniseu', word: '테니스', romanization: 'te-ni-seu', viReading: 'thê-ni-sư', meaningVi: 'môn quần vợt (tennis)', tier: 2, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+  { id: 'jjajangmyeon', word: '짜장면', romanization: 'jja-jang-myeon', viReading: 'cha-jang-myon', meaningVi: 'mì tương đen Hàn Quốc', tier: 2, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+  { id: 'kkaesogeum', word: '깨소금', romanization: 'kkae-so-geum', viReading: 'ke-sô-kưm', meaningVi: 'muối vừng / muối mè', tier: 2, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+  { id: 'choesin', word: '최신', romanization: 'choe-sin', viReading: 'chuê-sin', meaningVi: 'mới nhất / tân tiến nhất', tier: 2, lessonNumber: 3, pitchPattern: 'ngang_ngang' },
+
+  // Tier 3 (Lessons 4, 5, 7, 8: Batchim, Nặng/Sắc pitch & Greetings)
+  { id: 'subak', word: '수박', romanization: 'su-bak', viReading: 'su-bạc', meaningVi: 'quả dưa hấu', tier: 3, lessonNumber: 4 },
+  { id: 'bueok', word: '부엌', phoneticKr: '[부억]', romanization: 'bu-eok', viReading: 'bù-oọc', meaningVi: 'nhà bếp / phòng bếp', tier: 3, lessonNumber: 4, pitchPattern: 'nang_ngang', note: 'ㅋ ở Batchim đóng thành [ㄱ]' },
+  { id: 'bakk', word: '밖', phoneticKr: '[박]', romanization: 'bak', viReading: 'pạc / bạc', meaningVi: 'bên ngoài', tier: 3, lessonNumber: 4, pitchPattern: 'nang_ngang' },
+  { id: 'sup', word: '숲', phoneticKr: '[숩]', romanization: 'sup', viReading: 'súp', meaningVi: 'khu rừng', tier: 3, lessonNumber: 4, pitchPattern: 'sac_ngang', note: 'ㅍ ở Batchim đóng thành [ㅂ]' },
+  { id: 'sutgarak', word: '숟가락', phoneticKr: '[숟까락]', romanization: 'sut-ga-rak', viReading: 'sụt-ca-rạc', meaningVi: 'cái thìa / cái muỗng', tier: 3, lessonNumber: 4 },
+  { id: 'kkeut', word: '끝', phoneticKr: '[끋]', romanization: 'kkeut', viReading: 'cứt (căng)', meaningVi: 'kết thúc / hết', tier: 3, lessonNumber: 4 },
+  { id: 'ot', word: '옷', phoneticKr: '[옫]', romanization: 'ot', viReading: 'ốt', meaningVi: 'quần áo', tier: 3, lessonNumber: 4 },
+  { id: 'nat', word: '낮', phoneticKr: '[낟]', romanization: 'nat', viReading: 'nạt', meaningVi: 'ban ngày', tier: 3, lessonNumber: 4 },
+  { id: 'jota', word: '좋다', phoneticKr: '[조타]', romanization: 'jo-ta', viReading: 'chô-tha', meaningVi: 'tốt / thích', tier: 3, lessonNumber: 4, note: 'ㅎ + ㄷ hòa thành ㅌ bật hơi' },
+  { id: 'nun', word: '눈', romanization: 'nun', viReading: 'nun', meaningVi: 'đôi mắt / tuyết', tier: 3, lessonNumber: 4 },
+  { id: 'dal', word: '달', romanization: 'dal', viReading: 'tal / đal', meaningVi: 'mặt trăng / tháng', tier: 3, lessonNumber: 4, note: 'Uốn cong lưỡi âm -l ở cuối' },
+  { id: 'eolgul', word: '얼굴', romanization: 'eol-gul', viReading: 'ol-gul', meaningVi: 'khuôn mặt', tier: 3, lessonNumber: 4, note: 'Uốn cong lưỡi ㄹ ở cả hai âm' },
+  { id: 'gong', word: '공', romanization: 'gong', viReading: 'công', meaningVi: 'quả bóng / số 0', tier: 3, lessonNumber: 4 },
+  { id: 'geopjaengi', word: '겁쟁이', romanization: 'geop-jaeng-i', viReading: 'cọp cheng i', meaningVi: 'kẻ nhát gan', tier: 3, lessonNumber: 5, pitchPattern: 'nang_ngang' },
+  { id: 'deopda', word: '덥다', phoneticKr: '[덥따]', romanization: 'deop-da', viReading: 'tọp tà', meaningVi: 'nóng (thời tiết)', tier: 3, lessonNumber: 5, pitchPattern: 'nang_ngang' },
+  { id: 'chupda', word: '춥다', phoneticKr: '[춥따]', romanization: 'chup-da', viReading: 'chúp tà', meaningVi: 'lạnh (thời tiết)', tier: 3, lessonNumber: 5, pitchPattern: 'sac_ngang' },
+  { id: 'moksu', word: '목수', phoneticKr: '[목쑤]', romanization: 'mok-su', viReading: 'mộc su', meaningVi: 'thợ mộc', tier: 3, lessonNumber: 5, pitchPattern: 'nang_ngang' },
+  { id: 'nakji', word: '낙지', phoneticKr: '[낙찌]', romanization: 'nak-ji', viReading: 'nạc ji', meaningVi: 'bạch tuộc nhỏ', tier: 3, lessonNumber: 5, pitchPattern: 'nang_ngang' },
+  { id: 'yeopjip', word: '옆집', phoneticKr: '[엽찝]', romanization: 'yeop-jip', viReading: 'yọp jip', meaningVi: 'nhà bên cạnh / hàng xóm', tier: 3, lessonNumber: 5, pitchPattern: 'nang_ngang' },
+  { id: 'kkotjip', word: '꽃집', phoneticKr: '[꼳찝]', romanization: 'kkot-jip', viReading: 'cót jip', meaningVi: 'tiệm hoa / cửa hàng hoa', tier: 3, lessonNumber: 5, pitchPattern: 'sac_ngang' },
+  { id: 'tteokguk', word: '떡국', phoneticKr: '[떡꾹]', romanization: 'tteok-guk', viReading: 'tók cúc', meaningVi: 'canh bánh gạo Tết Hàn Quốc', tier: 3, lessonNumber: 5, pitchPattern: 'sac_ngang' },
+  { id: 'jjaksarang', word: '짝사랑', phoneticKr: '[짝싸랑]', romanization: 'jjak-sa-rang', viReading: 'ják sa rang', meaningVi: 'tình yêu đơn phương', tier: 3, lessonNumber: 5, pitchPattern: 'sac_ngang' },
+  { id: 'sukju', word: '숙주', phoneticKr: '[숙쭈]', romanization: 'suk-ju', viReading: 'súk ju', meaningVi: 'giá đỗ', tier: 3, lessonNumber: 5, pitchPattern: 'sac_ngang' },
+  { id: 'annyeonghi_gaseyo', word: '안녕히 가세요', romanization: 'an-nyeong-hi ga-se-yo', viReading: 'àn-nyong-hi kà-sê-yô', meaningVi: 'Tạm biệt (người ở lại chào người đi)', tier: 3, lessonNumber: 7 },
+  { id: 'annyeonghi_gyeseyo', word: '안녕히 계세요', phoneticKr: '[안녕히 게세요]', romanization: 'an-nyeong-hi gye-se-yo', viReading: 'àn-nyong-hi kê-sê-yô', meaningVi: 'Tạm biệt (người đi chào người ở lại)', tier: 3, lessonNumber: 7 },
+  { id: 'gomawoyo', word: '고마워요', romanization: 'go-ma-wo-yo', viReading: 'kồ-ma-uơ-yô', meaningVi: 'Cảm ơn (thân mật lịch sự)', tier: 3, lessonNumber: 7 },
+  { id: 'mianhaeyo', word: '미안해요', romanization: 'mi-an-hae-yo', viReading: 'mì-an-hê-yô', meaningVi: 'Xin lỗi (thân mật lịch sự)', tier: 3, lessonNumber: 7 },
+  { id: 'gwaenchanayo', word: '괜찮아요', phoneticKr: '[괜차나요]', romanization: 'gwaen-cha-na-yo', viReading: 'koen-cha-na-yô', meaningVi: 'Không sao đâu', tier: 3, lessonNumber: 7, note: 'ㄶ gặp 아: ㅎ câm, nối ㄴ → [괜차나요]' },
 ];

@@ -1,41 +1,68 @@
 import React, { useMemo, useState } from 'react';
-import { Volume2, Layers, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Volume2, Layers, Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { HANGUL_LETTERS, LETTER_BY_ID } from '../../data/hangulLetters';
 import { BATCHIM_GROUPS, BEGINNER_WORDS, CONSONANT_TRIPLES } from '../../data/batchimAndWords';
-import type { HangulLetter, LetterCategory, SrsCardState, WritingVariantId } from '../../types/hangul';
+import {
+  BATCHIM_NEUTRALIZATION_DRILLS,
+  DOUBLE_BATCHIM_11,
+} from '../../data/starterCourse';
+import type {
+  HangulLetter,
+  LearnSectionId,
+  LetterCategory,
+  PracticeFilter,
+  SrsCardState,
+  WritingVariantId,
+} from '../../types/hangul';
 import { getMasteryLevel } from '../../utils/srs';
-import { playAudioKey } from '../../utils/audioEngine';
+import { playAudioKey, playKoreanText } from '../../utils/audioEngine';
 import { CharacterDetailModal } from './CharacterDetailModal';
+import { CourseRoadmapSection } from './CourseRoadmapSection';
+import { PitchRulesSection } from './PitchRulesSection';
+import { PronunciationRulesSection } from './PronunciationRulesSection';
+import { ConversationsSection } from './ConversationsSection';
 
 interface LearnViewProps {
   cards: Record<string, SrsCardState>;
+  completedLessons?: number[];
+  onToggleLessonComplete?: (lessonNumber: number) => void;
+  onStartPractice?: (filter: PracticeFilter) => void;
   onOpenWrite: (letterId: string, variantId: WritingVariantId) => void;
 }
 
-type LearnSection =
-  | 'basic_vowel'
-  | 'basic_consonant'
-  | 'double_consonant'
-  | 'compound_vowel'
-  | 'batchim'
-  | 'words';
-
-const SECTIONS: { id: LearnSection; title: string; count: string }[] = [
+const SECTIONS: { id: LearnSectionId; title: string; count: string }[] = [
+  { id: 'course_map', title: 'Lộ trình 8 Bài', count: '8' },
   { id: 'basic_vowel', title: '1. Nguyên âm cơ bản', count: '10' },
   { id: 'basic_consonant', title: '2. Phụ âm cơ bản', count: '14' },
   { id: 'double_consonant', title: '3. Phụ âm căng', count: '5' },
   { id: 'compound_vowel', title: '4. Nguyên âm ghép', count: '11' },
-  { id: 'batchim', title: '5. Batchim (Âm cuối)', count: '7' },
-  { id: 'words', title: '6. Từ mẫu vỡ lòng', count: '40' },
+  { id: 'batchim', title: '5. Batchim (Âm cuối)', count: '7+11' },
+  { id: 'pitch_rules', title: '6. Trọng âm Seoul', count: '4' },
+  { id: 'pronunciation_rules', title: '7. 9 Quy tắc biến âm', count: '9' },
+  { id: 'conversations', title: '8. Chào hỏi & Lớp học', count: '22+' },
+  { id: 'words', title: '9. Kho từ vựng', count: String(BEGINNER_WORDS.length) },
 ];
 
-export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
-  const [section, setSection] = useState<LearnSection>('basic_vowel');
+const LETTER_CATEGORIES = new Set<string>([
+  'basic_vowel',
+  'basic_consonant',
+  'double_consonant',
+  'compound_vowel',
+]);
+
+export const LearnView: React.FC<LearnViewProps> = ({
+  cards,
+  completedLessons = [],
+  onToggleLessonComplete,
+  onStartPractice,
+  onOpenWrite,
+}) => {
+  const [section, setSection] = useState<LearnSectionId>('basic_vowel');
   const [selectedLetterId, setSelectedLetterId] = useState<string | null>(null);
   const [previewHandwriting, setPreviewHandwriting] = useState(false);
 
   const filteredLetters = useMemo(() => {
-    if (section === 'batchim' || section === 'words') return [];
+    if (!LETTER_CATEGORIES.has(section)) return [];
     return HANGUL_LETTERS.filter((l) => l.category === (section as LetterCategory));
   }, [section]);
 
@@ -120,7 +147,7 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
       </div>
 
       {/* Letter Grid */}
-      {section !== 'batchim' && section !== 'words' && (
+      {LETTER_CATEGORIES.has(section) && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {filteredLetters.map((letter) => {
@@ -247,13 +274,32 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
         </div>
       )}
 
+      {/* Course Roadmap (8 Lessons + Origin) */}
+      {section === 'course_map' && (
+        <CourseRoadmapSection
+          completedLessons={completedLessons}
+          onToggleLessonComplete={onToggleLessonComplete}
+          onSelectSection={(target) => setSection(target)}
+          onStartPractice={onStartPractice}
+        />
+      )}
+
       {/* Batchim Section */}
       {section === 'batchim' && (
-        <div className="space-y-4">
-          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 text-sm text-amber-900 dark:text-amber-200">
-            <strong>Batchim (받침)</strong> là phụ âm đứng ở <strong>dưới đáy</strong> âm tiết.
-            Dù có tới 27 hình thức viết khác nhau nhưng khi phát âm chỉ quy về{' '}
-            <strong>7 âm đại diện</strong> dưới đây!
+        <div className="space-y-5">
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 text-sm text-amber-900 dark:text-amber-200 space-y-1.5">
+            <div>
+              <strong>Batchim (받침)</strong> là phụ âm đứng ở <strong>dưới đáy</strong> âm tiết.
+              Dù có tới 27 hình thức viết khác nhau (16 đơn + 11 đôi) nhưng khi đọc độc lập chỉ quy về{' '}
+              <strong>7 âm đại diện [-k, -n, -t, -l, -m, -p, -ng]</strong>!
+            </div>
+            <div className="text-xs flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Lưu ý: 3 phụ âm căng <strong className="font-kr-sans">ㄸ, ㅃ, ㅉ</strong>{' '}
+                <strong>KHÔNG BAO GIỜ</strong> đứng làm Batchim trong tiếng Hàn.
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -317,10 +363,157 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
                     </span>
                   </button>
                 </div>
+
+                {b.extraWords && b.extraWords.length > 0 && (
+                  <div className="pt-2 border-t border-stone-100 dark:border-slate-800 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Từ luyện đọc thêm (Bài 4):
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {b.extraWords.map((ew) => (
+                        <button
+                          key={ew.word}
+                          type="button"
+                          onClick={() => void playKoreanText(ew.word, 1.0)}
+                          title={ew.note ?? ew.viReading}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-xs hover:border-[#1E3A5F] cursor-pointer"
+                        >
+                          <Volume2 className="w-3 h-3 text-[#1E3A5F] dark:text-sky-400" />
+                          <span className="font-kr-sans font-bold">{ew.word}</span>
+                          <span className="font-kr-sans text-[#D9483B] dark:text-rose-400">
+                            {ew.phonetic}
+                          </span>
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            {ew.meaningVi}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
+
+          {/* Neutralization Drills (Bài 4 Slides 3 & 4) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-stone-200/80 dark:border-slate-800 space-y-3.5">
+            <div>
+              <h3 className="font-bold text-base text-[#1E3A5F] dark:text-sky-300">
+                Bài Tập Trung Hòa Âm Cuối (Bài 4)
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Khi đi với nguyên âm, các phụ âm khác nhau đọc khác hẳn; nhưng khi lùi xuống làm Batchim thì đồng loạt chặn hơi giống hệt nhau!
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {BATCHIM_NEUTRALIZATION_DRILLS.map((drill) => (
+                <div
+                  key={drill.id}
+                  className="rounded-xl bg-[#FAF7F2] dark:bg-slate-800/60 border border-stone-200/70 dark:border-slate-700 p-3.5 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-kr-sans font-bold text-sm text-[#1E3A5F] dark:text-sky-300">
+                      {drill.repSound}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void playKoreanText(drill.unifiedSyllable, 1.0)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" /> [{drill.unifiedSyllable}]
+                    </button>
+                  </div>
+                  <div className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                    "{drill.viReading}"
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {drill.pairs.map((p) => (
+                      <span
+                        key={p.closed}
+                        className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 font-kr-sans text-xs"
+                      >
+                        {p.open} → <strong>{p.closed}</strong>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {drill.explanation}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 11 Double Batchims (겹받침 11개) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-stone-200/80 dark:border-slate-800 space-y-3.5">
+            <div>
+              <h3 className="font-bold text-base text-[#1E3A5F] dark:text-sky-300">
+                11 Phụ Âm Cuối Đôi — 겹받침 (Bài 1, 6 & 8)
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Chỉ xuất hiện dưới đáy âm tiết. Khi đứng trước nguyên âm (ㅇ câm), giữ lại phụ âm thứ nhất và nối phụ âm thứ hai sang âm sau!
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {DOUBLE_BATCHIM_11.map((db) => (
+                <div
+                  key={db.jamo}
+                  className="rounded-xl bg-[#FAF7F2] dark:bg-slate-800/60 border border-stone-200/70 dark:border-slate-700 p-3 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-9 h-9 rounded-lg bg-[#1E3A5F] text-white font-kr-sans text-xl font-bold flex items-center justify-center">
+                        {db.jamo}
+                      </span>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white font-kr-sans">
+                          {db.components} → {db.standaloneRep}
+                        </div>
+                        <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                          VD: {db.exampleWord} ({db.meaningVi})
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                    {db.liaisonRule}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => void playKoreanText(db.exampleWord, 1.0)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 text-[11px] font-kr-sans cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" /> {db.exampleWord} {db.standaloneReading}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void playKoreanText(db.liaisonExample, 1.0)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] font-kr-sans text-[#D9483B] dark:text-rose-300 cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" /> {db.liaisonExample} {db.liaisonReading}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+      )}
+
+      {/* Pitch Rules Section (Lessons 3 & 5) */}
+      {section === 'pitch_rules' && (
+        <PitchRulesSection onStartPractice={onStartPractice} />
+      )}
+
+      {/* 9 Pronunciation Rules Section (Lesson 6) */}
+      {section === 'pronunciation_rules' && (
+        <PronunciationRulesSection onStartPractice={onStartPractice} />
+      )}
+
+      {/* Greetings & Classroom Expressions Section (Lessons 7 & 8) */}
+      {section === 'conversations' && (
+        <ConversationsSection onStartPractice={onStartPractice} />
       )}
 
       {/* Beginner Words Section */}
@@ -330,67 +523,85 @@ export const LearnView: React.FC<LearnViewProps> = ({ cards, onOpenWrite }) => {
             const tierWords = BEGINNER_WORDS.filter((w) => w.tier === tier);
             const tierTitle =
               tier === 1
-                ? 'Bậc 1: Nguyên âm & Phụ âm cơ bản (Không Batchim)'
+                ? 'Bậc 1: Nguyên âm & Phụ âm cơ bản (Bài 2–3)'
                 : tier === 2
-                  ? 'Bậc 2: Nguyên âm ghép & Phụ âm bật hơi'
-                  : 'Bậc 3: Có Batchim & Câu giao tiếp cơ bản';
+                  ? 'Bậc 2: Nguyên âm ghép, Âm bật hơi & Căng (Bài 2–3)'
+                  : 'Bậc 3: Có Batchim, Biến âm & Giao tiếp cơ bản (Bài 4–8)';
             return (
               <div key={tier} className="space-y-2.5">
                 <h3 className="font-bold text-sm text-[#1E3A5F] dark:text-sky-300">
-                  {tierTitle}
+                  {tierTitle} ({tierWords.length})
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {tierWords.map((w) => (
-                    <div
-                      key={w.id}
-                      className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-2 flex-wrap">
-                          <span
-                            className={`${
-                              previewHandwriting ? 'font-kr-pen text-2xl' : 'font-kr-sans text-xl'
-                            } font-bold text-slate-900 dark:text-white`}
-                          >
-                            {w.word}
-                          </span>
-                          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded-md">
-                            "{w.viReading}"
-                          </span>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                            [{w.romanization}]
-                          </span>
+                  {tierWords.map((w) => {
+                    const playWord = (rate: number) =>
+                      w.audioKey
+                        ? void playAudioKey(w.audioKey, rate, w.word)
+                        : void playKoreanText(w.word, rate);
+                    return (
+                      <div
+                        key={w.id}
+                        className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-baseline gap-1.5 flex-wrap">
+                            <span
+                              className={`${
+                                previewHandwriting ? 'font-kr-pen text-2xl' : 'font-kr-sans text-xl'
+                              } font-bold text-slate-900 dark:text-white`}
+                            >
+                              {w.word}
+                            </span>
+                            {w.phoneticKr && (
+                              <span className="font-kr-sans text-xs font-bold text-[#D9483B] dark:text-rose-400">
+                                {w.phoneticKr}
+                              </span>
+                            )}
+                            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-1.5 py-0.5 rounded-md">
+                              "{w.viReading}"
+                            </span>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                              [{w.romanization}]
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                              {w.meaningVi}
+                            </p>
+                            {w.lessonNumber && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-slate-800 text-slate-500">
+                                Bài {w.lessonNumber}
+                              </span>
+                            )}
+                          </div>
+                          {w.note && (
+                            <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+                              {w.note}
+                            </p>
+                          )}
                         </div>
-                        <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mt-1">
-                          {w.meaningVi}
-                        </p>
-                        {w.note && (
-                          <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
-                            {w.note}
-                          </p>
-                        )}
-                      </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void playAudioKey(w.audioKey, 1.0, w.word)}
-                          aria-label={`Nghe từ ${w.word}`}
-                          className="p-2 rounded-xl bg-stone-100 dark:bg-slate-800 text-[#1E3A5F] dark:text-sky-300 hover:bg-[#1E3A5F] hover:text-white transition-colors cursor-pointer"
-                        >
-                          <Volume2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void playAudioKey(w.audioKey, 0.7, w.word)}
-                          title="Nghe chậm 0.7x"
-                          className="px-2 py-1.5 rounded-xl border border-stone-200 dark:border-slate-700 text-[11px] font-semibold hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          0.7x
-                        </button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => playWord(1.0)}
+                            aria-label={`Nghe từ ${w.word}`}
+                            className="p-2 rounded-xl bg-stone-100 dark:bg-slate-800 text-[#1E3A5F] dark:text-sky-300 hover:bg-[#1E3A5F] hover:text-white transition-colors cursor-pointer"
+                          >
+                            <Volume2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => playWord(0.7)}
+                            title="Nghe chậm 0.7x"
+                            className="px-2 py-1.5 rounded-xl border border-stone-200 dark:border-slate-700 text-[11px] font-semibold hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            0.7x
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );

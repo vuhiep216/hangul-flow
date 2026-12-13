@@ -99,6 +99,32 @@ export function App() {
     });
   }, []);
 
+  const handleRecordQuizAttempt = useCallback((correct: boolean) => {
+    setProgress((prev) => {
+      const base = updateStreakOnStudy(prev);
+      return {
+        ...base,
+        totalReviews: base.totalReviews + 1,
+        totalCorrect: base.totalCorrect + (correct ? 1 : 0),
+      };
+    });
+  }, []);
+
+  const handleToggleLessonComplete = useCallback((lessonNumber: number) => {
+    setProgress((prev) => {
+      const current = new Set(prev.completedLessons ?? []);
+      if (current.has(lessonNumber)) {
+        current.delete(lessonNumber);
+      } else {
+        current.add(lessonNumber);
+      }
+      return {
+        ...prev,
+        completedLessons: Array.from(current).sort((a, b) => a - b),
+      };
+    });
+  }, []);
+
   const handleOpenWrite = useCallback(
     (letterId: string, variantId: WritingVariantId) => {
       setWriteTarget({ letterId, variantId });
@@ -132,7 +158,16 @@ export function App() {
       onPromptInstall={handlePromptInstall}
     >
       {activeTab === 'learn' && (
-        <LearnView cards={progress.cards} onOpenWrite={handleOpenWrite} />
+        <LearnView
+          cards={progress.cards}
+          completedLessons={progress.completedLessons ?? []}
+          onToggleLessonComplete={handleToggleLessonComplete}
+          onStartPractice={(filter) => {
+            setPracticeFilter(filter);
+            setActiveTab('practice');
+          }}
+          onOpenWrite={handleOpenWrite}
+        />
       )}
       {activeTab === 'write' && (
         <WriteView
@@ -147,6 +182,7 @@ export function App() {
           cards={progress.cards}
           initialFilter={practiceFilter}
           onRecordAnswer={handleRecordAnswer}
+          onRecordQuizAttempt={handleRecordQuizAttempt}
         />
       )}
       {activeTab === 'progress' && (
@@ -158,6 +194,7 @@ export function App() {
           onPromptInstall={handlePromptInstall}
           onImportProgress={(next) => setProgress(next)}
           onResetProgress={() => setProgress(createDefaultProgress())}
+          onToggleLessonComplete={handleToggleLessonComplete}
           onStartPractice={(filter) => {
             setPracticeFilter(filter);
             setActiveTab('practice');

@@ -3,10 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { HANGUL_LETTERS, LETTER_BY_ID } from '../hangulLetters';
 import { BATCHIM_GROUPS, BEGINNER_WORDS } from '../batchimAndWords';
+import {
+  CLASSROOM_EXPRESSIONS,
+  COURSE_LESSONS,
+  DOUBLE_BATCHIM_11,
+  GREETING_DIALOGUES,
+  PITCH_ACCENT_RULES,
+  PRONUNCIATION_RULES,
+} from '../starterCourse';
 import { AUDIO_KEY_TO_PATH } from '../audioManifest';
 import { sampleSvgPath } from '../../utils/strokeEvaluator';
 
-const PUBLIC_DIR = path.resolve(new URL('../../../public', import.meta.url).pathname);
+const rawPublicPath = decodeURIComponent(new URL('../../../public', import.meta.url).pathname);
+const PUBLIC_DIR = /^\/[A-Za-z]:/.test(rawPublicPath) ? rawPublicPath.slice(1) : rawPublicPath;
 
 describe('Curriculum & Offline Assets Integrity', () => {
   it('contains all 40 Hangul letters in exact category counts', () => {
@@ -61,7 +70,7 @@ describe('Curriculum & Offline Assets Integrity', () => {
       requiredKeys.add(b.exampleWordAudioKey);
     }
     for (const w of BEGINNER_WORDS) {
-      requiredKeys.add(w.audioKey);
+      if (w.audioKey) requiredKeys.add(w.audioKey);
     }
 
     for (const key of requiredKeys) {
@@ -82,5 +91,30 @@ describe('Curriculum & Offline Assets Integrity', () => {
       })
     );
     expect(samplePayloads.size).toBe(sampleKeys.length);
+  });
+
+  it('contains complete 8-lesson starter course curriculum data', () => {
+    expect(COURSE_LESSONS).toHaveLength(8);
+    expect(COURSE_LESSONS.map((l) => l.lessonNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+
+    expect(DOUBLE_BATCHIM_11).toHaveLength(11);
+
+    expect(PITCH_ACCENT_RULES).toHaveLength(4);
+    const totalPitchExamples = PITCH_ACCENT_RULES.reduce((s, r) => s + r.examples.length, 0);
+    expect(totalPitchExamples).toBe(35);
+
+    expect(PRONUNCIATION_RULES).toHaveLength(9);
+    const allPronExamples = PRONUNCIATION_RULES.flatMap((r) =>
+      r.subRules.flatMap((sub) => sub.examples)
+    );
+    expect(allPronExamples.length).toBeGreaterThanOrEqual(85);
+    for (const ex of allPronExamples) {
+      expect(ex.phonetic.startsWith('[')).toBe(true);
+      expect(ex.phonetic.endsWith(']')).toBe(true);
+    }
+
+    expect(GREETING_DIALOGUES).toHaveLength(4);
+    const classroomCount = CLASSROOM_EXPRESSIONS.reduce((s, g) => s + g.items.length, 0);
+    expect(classroomCount).toBe(18);
   });
 });
