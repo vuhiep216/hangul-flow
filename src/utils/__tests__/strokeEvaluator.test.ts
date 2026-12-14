@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { evaluateDrawing, sampleSvgPath } from '../strokeEvaluator';
+import {
+  evaluateDrawing,
+  evaluateDrawingAcrossVariants,
+  sampleSvgPath,
+} from '../strokeEvaluator';
 import { LETTER_BY_ID } from '../../data/hangulLetters';
 
 describe('Strict Stroke Evaluator', () => {
@@ -59,5 +63,21 @@ describe('Strict Stroke Evaluator', () => {
         targetG
       ).score
     ).toBeLessThan(25);
+  });
+
+  it('evaluates across all valid variants so both print and handwriting styles pass strictly', () => {
+    const jieutVariants = LETTER_BY_ID.jieut.variants.map((v) => v.strokes);
+    expect(jieutVariants.length).toBeGreaterThanOrEqual(2);
+
+    // Draw using the 2-stroke handwriting variant (index 1)
+    const handStrokes = jieutVariants[1].map((s) => sampleSvgPath(s.d, 20));
+    const res = evaluateDrawingAcrossVariants(handStrokes, jieutVariants);
+    expect(res.score).toBeGreaterThanOrEqual(86);
+    expect(res.grade).toBe('excellent');
+
+    // Reversed stroke still fails strictly even across variants
+    const reversedHand = [handStrokes[0].slice().reverse(), handStrokes[1]];
+    const badRes = evaluateDrawingAcrossVariants(reversedHand, jieutVariants);
+    expect(badRes.grade).not.toBe('excellent');
   });
 });

@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Undo2, Trash2, CheckCircle2, Eye, EyeOff, Sparkles } from 'lucide-react';
 import type { StrokePath } from '../../types/hangul';
-import { evaluateDrawing, type Point, type StrokeEvaluationResult } from '../../utils/strokeEvaluator';
+import {
+  evaluateDrawing,
+  evaluateDrawingAcrossVariants,
+  type Point,
+  type StrokeEvaluationResult,
+} from '../../utils/strokeEvaluator';
 
 export type GuideMode = 'trace' | 'faint' | 'blind';
 
 interface WritingCanvasProps {
   strokes: StrokePath[];
+  alternateStrokeSets?: StrokePath[][];
   size?: number;
   guideMode?: GuideMode;
   onGuideModeChange?: (mode: GuideMode) => void;
@@ -17,6 +23,7 @@ interface WritingCanvasProps {
 
 export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   strokes,
+  alternateStrokeSets,
   size = 260,
   guideMode: controlledGuideMode,
   onGuideModeChange,
@@ -145,7 +152,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   };
 
   const handleEvaluate = () => {
-    const res = evaluateDrawing(drawnStrokes, strokes);
+    const res =
+      alternateStrokeSets && alternateStrokeSets.length > 0
+        ? evaluateDrawingAcrossVariants(drawnStrokes, [strokes, ...alternateStrokeSets])
+        : evaluateDrawing(drawnStrokes, strokes);
     setResult(res);
     onEvaluated?.(res);
   };

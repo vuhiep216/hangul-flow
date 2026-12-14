@@ -504,3 +504,33 @@ export function evaluateDrawing(
     issues,
   };
 }
+
+const GRADE_RANK: Record<StrokeEvaluationResult['grade'], number> = {
+  retry: 0,
+  fair: 1,
+  good: 2,
+  excellent: 3,
+};
+
+export function evaluateDrawingAcrossVariants(
+  userStrokes: Point[][],
+  strokeSets: StrokePath[][]
+): StrokeEvaluationResult {
+  if (strokeSets.length === 0) {
+    return evaluateDrawing(userStrokes, []);
+  }
+  let best = evaluateDrawing(userStrokes, strokeSets[0]);
+  for (let i = 1; i < strokeSets.length; i++) {
+    const candidate = evaluateDrawing(userStrokes, strokeSets[i]);
+    if (
+      candidate.score > best.score ||
+      (candidate.score === best.score &&
+        (GRADE_RANK[candidate.grade] > GRADE_RANK[best.grade] ||
+          (GRADE_RANK[candidate.grade] === GRADE_RANK[best.grade] &&
+            candidate.issues.length < best.issues.length)))
+    ) {
+      best = candidate;
+    }
+  }
+  return best;
+}

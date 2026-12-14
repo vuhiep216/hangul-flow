@@ -21,7 +21,13 @@ import type {
   PracticeQuestionType,
   SrsCardState,
 } from '../../types/hangul';
-import { getPrioritizedLetters } from '../../utils/srs';
+import { filterLettersForPractice } from '../../utils/srs';
+import {
+  createPracticeHistory,
+  pickNextPracticeLetter,
+  pickNonRepeatingFromPool,
+  type PracticeHistoryState,
+} from '../../utils/practiceQueue';
 import { playAudioKey, playKoreanText } from '../../utils/audioEngine';
 import {
   BASIC_CONSONANTS_14,
@@ -126,6 +132,16 @@ const SITUATIONAL_GREETING_QUESTIONS = [
 
 const HANDWRITING_FONTS = ['font-kr-pen', 'font-kr-casual'] as const;
 
+const ALL_BASIC_SYLLABLES = BASIC_CONSONANTS_14.flatMap((c, cIdx) =>
+  BASIC_VOWELS_10.map((v, vIdx) => ({
+    c,
+    v,
+    cIdx,
+    vIdx,
+    composed: composeHangul(c, v) ?? '가',
+  }))
+);
+
 function pickDistractors(
   target: HangulLetter,
   pool: HangulLetter[],
@@ -169,11 +185,17 @@ function pickDistractors(
 function buildQuestion(
   filter: PracticeFilter,
   cards: Record<string, SrsCardState>,
-  stepCount: number
-): PracticeQuestion {
+  stepCount: number,
+  history: PracticeHistoryState
+): { question: PracticeQuestion; nextHistory: PracticeHistoryState } {
   // Batchim & Words mode
   if (filter === 'batchim_words') {
-    const word = BEGINNER_WORDS[Math.floor(Math.random() * BEGINNER_WORDS.length)];
+    const { item: word, nextHistory } = pickNonRepeatingFromPool(
+      'batchim_words',
+      BEGINNER_WORDS,
+      (w) => w.id,
+      history
+    );
     const distractors = BEGINNER_WORDS.filter((w) => w.id !== word.id)
       .sort(() => Math.random() - 0.5)
       .slice(0, 3);
@@ -186,20 +208,23 @@ function buildQuestion(
         sub: askAudio ? w.meaningVi : w.phoneticKr,
       }));
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: askAudio ? 'audio_to_char' : 'print_to_reading',
-      promptTitle: askAudio
-        ? 'Nghe từ vựng và chọn đúng chữ Hàn:'
-        : 'Từ tiếng Hàn này đọc và hiểu là gì?',
-      audioKey: word.audioKey,
-      audioFallbackText: word.word,
-      displayChar: askAudio ? undefined : word.word,
-      displayFontClass: stepCount % 3 === 0 ? 'font-kr-pen' : 'font-kr-sans',
-      options,
-      correctOptionId: word.id,
-      explanation: `${word.word}${word.phoneticKr ? ` ${word.phoneticKr}` : ''} (đọc: "${word.viReading}" · [${word.romanization}]) nghĩa là "${word.meaningVi}"${
-        word.note ? ` (${word.note})` : ''
-      }.`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: askAudio ? 'audio_to_char' : 'print_to_reading',
+        promptTitle: askAudio
+          ? 'Nghe từ vựng và chọn đúng chữ Hàn:'
+          : 'Từ tiếng Hàn này đọc và hiểu là gì?',
+        audioKey: word.audioKey,
+        audioFallbackText: word.word,
+        displayChar: askAudio ? undefined : word.word,
+        displayFontClass: stepCount % 3 === 0 ? 'font-kr-pen' : 'font-kr-sans',
+        options,
+        correctOptionId: word.id,
+        explanation: `${word.word}${word.phoneticKr ? ` ${word.phoneticKr}` : ''} (đọc: "${word.viReading}" · [${word.romanization}]) nghĩa là "${word.meaningVi}"${
+          word.note ? ` (${word.note})` : ''
+        }.`,
+      },
+      nextHistory,
     };
   }
 
@@ -208,23 +233,31 @@ function buildQuestion(
     const allItems = PITCH_ACCENT_RULES.flatMap((rule) =>
       rule.examples.map((ex) => ({ rule, ex }))
     );
-    const picked = allItems[Math.floor(Math.random() * allItems.length)];
+    const { item: picked, nextHistory } = pickNonRepeatingFromPool(
+      'pitch_accent',
+      allItems,
+      (x) => `${x.rule.id}:${x.ex.word}`,
+      history
+    );
     const options: PracticeOption[] = PITCH_ACCENT_RULES.map((r) => ({
       id: r.id,
       label: r.title.replace(/^\d+\.\s*/, ''),
       sub: `${r.badge} · Bài ${r.lessonNumber}`,
     }));
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'pitch_accent_quiz',
-      promptTitle: `Từ "${picked.ex.word}" (${picked.ex.meaningVi}) đọc theo quy tắc trọng âm nào?`,
-      promptSubtitle: 'Dựa vào phụ âm đầu của âm tiết 1 và xem có Batchim tắc (-k, -t, -p) hay không',
-      audioFallbackText: picked.ex.word,
-      displayChar: picked.ex.word,
-      displayFontClass: 'font-kr-sans',
-      options,
-      correctOptionId: picked.rule.id,
-      explanation: `${picked.ex.word} đọc "${picked.ex.slideReading}" (${picked.ex.contour}) theo ${picked.rule.title}. ${picked.rule.summary}`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'pitch_accent_quiz',
+        promptTitle: `Từ "${picked.ex.word}" (${picked.ex.meaningVi}) đọc theo quy tắc trọng âm nào?`,
+        promptSubtitle: 'Dựa vào phụ âm đầu của âm tiết 1 và xem có Batchim tắc (-k, -t, -p) hay không',
+        audioFallbackText: picked.ex.word,
+        displayChar: picked.ex.word,
+        displayFontClass: 'font-kr-sans',
+        options,
+        correctOptionId: picked.rule.id,
+        explanation: `${picked.ex.word} đọc "${picked.ex.slideReading}" (${picked.ex.contour}) theo ${picked.rule.title}. ${picked.rule.summary}`,
+      },
+      nextHistory,
     };
   }
 
@@ -235,7 +268,12 @@ function buildQuestion(
         sub.examples.map((ex) => ({ rule, sub, ex }))
       )
     );
-    const picked = allItems[Math.floor(Math.random() * allItems.length)];
+    const { item: picked, nextHistory } = pickNonRepeatingFromPool(
+      'pronunciation_rules',
+      allItems,
+      (x) => `${x.rule.id}:${x.ex.word}`,
+      history
+    );
     const rawDistractors = new Set<string>();
     if (picked.ex.wrongReading && picked.ex.wrongReading !== picked.ex.phonetic) {
       rawDistractors.add(picked.ex.wrongReading);
@@ -263,18 +301,21 @@ function buildQuestion(
     ].sort(() => Math.random() - 0.5);
 
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'pronunciation_rule_quiz',
-      promptTitle: `Áp dụng Quy tắc phát âm Bài 6, từ "${picked.ex.word}" (${picked.ex.meaningVi}) đọc chuẩn là gì?`,
-      promptSubtitle: `Gợi ý: Quy tắc ${picked.rule.number} (${picked.rule.titleVi})`,
-      audioFallbackText: picked.ex.word,
-      displayChar: picked.ex.word,
-      displayFontClass: 'font-kr-sans',
-      options,
-      correctOptionId: picked.ex.phonetic,
-      explanation: `${picked.ex.word} → ${picked.ex.phonetic} (${picked.ex.meaningVi}). Quy tắc ${picked.rule.number}: ${picked.sub.formula}.${
-        picked.ex.note ? ` (${picked.ex.note})` : ''
-      }`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'pronunciation_rule_quiz',
+        promptTitle: `Áp dụng Quy tắc phát âm Bài 6, từ "${picked.ex.word}" (${picked.ex.meaningVi}) đọc chuẩn là gì?`,
+        promptSubtitle: `Gợi ý: Quy tắc ${picked.rule.number} (${picked.rule.titleVi})`,
+        audioFallbackText: picked.ex.word,
+        displayChar: picked.ex.word,
+        displayFontClass: 'font-kr-sans',
+        options,
+        correctOptionId: picked.ex.phonetic,
+        explanation: `${picked.ex.word} → ${picked.ex.phonetic} (${picked.ex.meaningVi}). Quy tắc ${picked.rule.number}: ${picked.sub.formula}.${
+          picked.ex.note ? ` (${picked.ex.note})` : ''
+        }`,
+      },
+      nextHistory,
     };
   }
 
@@ -282,27 +323,37 @@ function buildQuestion(
   if (filter === 'greetings_classroom') {
     const allClassItems = CLASSROOM_EXPRESSIONS.flatMap((g) => g.items);
     if (stepCount % 2 === 0) {
-      const q =
-        SITUATIONAL_GREETING_QUESTIONS[
-          Math.floor(Math.random() * SITUATIONAL_GREETING_QUESTIONS.length)
-        ];
+      const { item: q, nextHistory } = pickNonRepeatingFromPool(
+        'greetings_situational',
+        SITUATIONAL_GREETING_QUESTIONS,
+        (x) => x.prompt,
+        history
+      );
       const options: PracticeOption[] = [
         { id: q.correct, label: q.correct },
         ...q.distractors.map((d) => ({ id: d, label: d })),
       ].sort(() => Math.random() - 0.5);
       return {
-        id: `q-${Date.now()}-${stepCount}`,
-        type: 'conversation_quiz',
-        promptTitle: q.prompt,
-        promptSubtitle: 'Giao tiếp nhập môn (Bài 7)',
-        audioFallbackText: q.correct,
-        options,
-        correctOptionId: q.correct,
-        explanation: q.explanation,
+        question: {
+          id: `q-${Date.now()}-${stepCount}`,
+          type: 'conversation_quiz',
+          promptTitle: q.prompt,
+          promptSubtitle: 'Giao tiếp nhập môn (Bài 7)',
+          audioFallbackText: q.correct,
+          options,
+          correctOptionId: q.correct,
+          explanation: q.explanation,
+        },
+        nextHistory,
       };
     }
 
-    const item = allClassItems[Math.floor(Math.random() * allClassItems.length)];
+    const { item, nextHistory } = pickNonRepeatingFromPool(
+      'greetings_classroom_items',
+      allClassItems,
+      (x) => x.id,
+      history
+    );
     const distractors = allClassItems
       .filter((x) => x.id !== item.id)
       .sort(() => Math.random() - 0.5)
@@ -315,23 +366,23 @@ function buildQuestion(
         sub: x.phonetic,
       }));
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'conversation_quiz',
-      promptTitle: 'Câu dùng trong lớp học này có nghĩa là gì?',
-      promptSubtitle: 'Từ vựng lớp học 교실용어 (Bài 8)',
-      audioFallbackText: item.korean,
-      displayChar: item.korean,
-      displayFontClass: 'font-kr-sans',
-      options,
-      correctOptionId: item.id,
-      explanation: `${item.korean} ${item.phonetic} (${item.viApprox}) nghĩa là "${item.meaningVi}". ${item.usageNote}`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'conversation_quiz',
+        promptTitle: 'Câu dùng trong lớp học này có nghĩa là gì?',
+        promptSubtitle: 'Từ vựng lớp học 교실용어 (Bài 8)',
+        audioFallbackText: item.korean,
+        displayChar: item.korean,
+        displayFontClass: 'font-kr-sans',
+        options,
+        correctOptionId: item.id,
+        explanation: `${item.korean} ${item.phonetic} (${item.viApprox}) nghĩa là "${item.meaningVi}". ${item.usageNote}`,
+      },
+      nextHistory,
     };
   }
 
-  const prioritized = getPrioritizedLetters(HANGUL_LETTERS, cards, filter);
-  // Pick among top 6 prioritized items with a bit of variety
-  const topSlice = prioritized.slice(0, Math.min(6, prioritized.length));
-  const target = topSlice[Math.floor(Math.random() * topSlice.length)] ?? HANGUL_LETTERS[0];
+  const pool = filterLettersForPractice(HANGUL_LETTERS, filter);
 
   // Rotate question types
   const types: PracticeQuestionType[] =
@@ -341,11 +392,13 @@ function buildQuestion(
   const qType = types[stepCount % types.length];
 
   if (qType === 'syllable_build') {
-    const cIdx = Math.floor(Math.random() * BASIC_CONSONANTS_14.length);
-    const vIdx = Math.floor(Math.random() * BASIC_VOWELS_10.length);
-    const c = BASIC_CONSONANTS_14[cIdx];
-    const v = BASIC_VOWELS_10[vIdx];
-    const composed = composeHangul(c, v) ?? '가';
+    const { item: sylPick, nextHistory } = pickNonRepeatingFromPool(
+      'syllable_build',
+      ALL_BASIC_SYLLABLES,
+      (s) => s.composed,
+      history
+    );
+    const { c, v, cIdx, vIdx, composed } = sylPick;
     const cChoices = Array.from(
       new Set([
         c,
@@ -364,43 +417,60 @@ function buildQuestion(
     ).sort(() => Math.random() - 0.5);
 
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'syllable_build',
-      targetLetter: HANGUL_LETTERS.find((l) => l.char === c) ?? target,
-      promptTitle: 'Nghe âm tiết và ghép đúng Phụ âm + Nguyên âm:',
-      audioKey: `syl_${cIdx}_${vIdx}`,
-      audioFallbackText: composed,
-      syllableTarget: { initial: c, medial: v, final: '', composed },
-      initialChoices: cChoices,
-      medialChoices: vChoices,
-      explanation: `Âm "${composed}" được ghép từ phụ âm ${c} + nguyên âm ${v}.`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'syllable_build',
+        targetLetter: HANGUL_LETTERS.find((l) => l.char === c) ?? pool[0],
+        promptTitle: 'Nghe âm tiết và ghép đúng Phụ âm + Nguyên âm:',
+        audioKey: `syl_${cIdx}_${vIdx}`,
+        audioFallbackText: composed,
+        syllableTarget: { initial: c, medial: v, final: '', composed },
+        initialChoices: cChoices,
+        medialChoices: vChoices,
+        explanation: `Âm "${composed}" được ghép từ phụ âm ${c} + nguyên âm ${v}.`,
+      },
+      nextHistory,
     };
   }
 
   if (qType === 'blind_write') {
+    const { letter: target, nextHistory } = pickNextPracticeLetter(
+      pool,
+      cards,
+      history,
+      { isBlindWrite: true }
+    );
     const handVariant =
       target.variants.find((v) => v.id !== 'print') ?? target.variants[0];
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'blind_write',
-      targetLetter: target,
-      promptTitle: `Nghe âm "${target.viApproxShort}" [${target.romanization}] và tự viết lại chữ Hangul:`,
-      promptSubtitle:
-        target.variants.length > 1
-          ? `Chấm nét khắt khe (đủ nét, đúng thứ tự & chiều bút) · Có thể viết chuẩn hoặc ${handVariant.label.toLowerCase()}`
-          : 'Chấm nét khắt khe (đủ nét, đúng thứ tự & chiều bút)',
-      audioKey: target.audioSoundKey,
-      audioFallbackText: target.nameKr,
-      explanation: `Chữ cần viết là "${target.char}" (đọc: "${target.viApproxShort}" · [${target.romanization}]). ${target.mnemonic}`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'blind_write',
+        targetLetter: target,
+        promptTitle: `Nghe âm "${target.viApproxShort}" [${target.romanization}] và tự viết lại chữ Hangul:`,
+        promptSubtitle:
+          target.variants.length > 1
+            ? `Chấm nét khắt khe (đủ nét, đúng thứ tự & chiều bút) · Hỗ trợ cả kiểu chuẩn và ${handVariant.label.toLowerCase()}`
+            : 'Chấm nét khắt khe (đủ nét, đúng thứ tự & chiều bút)',
+        audioKey: target.audioSoundKey,
+        audioFallbackText: target.nameKr,
+        explanation: `Chữ cần viết là "${target.char}" (đọc: "${target.viApproxShort}" · [${target.romanization}]). ${target.mnemonic}`,
+      },
+      nextHistory,
     };
   }
 
   if (qType === 'handwriting_to_char') {
-    const handPool = HANGUL_LETTERS.filter((l) => l.variants.length > 1);
-    const hwTarget =
-      target.variants.length > 1
-        ? target
-        : handPool[Math.floor(Math.random() * handPool.length)] ?? target;
+    const handPoolInFilter = pool.filter((l) => l.variants.length > 1);
+    const effectiveHandPool =
+      handPoolInFilter.length > 0
+        ? handPoolInFilter
+        : HANGUL_LETTERS.filter((l) => l.variants.length > 1);
+    const { letter: hwTarget, nextHistory } = pickNextPracticeLetter(
+      effectiveHandPool,
+      cards,
+      history
+    );
     const hwVariant =
       hwTarget.variants.find((v) => v.id !== 'print') ?? hwTarget.variants[0];
     const distractors = pickDistractors(hwTarget, HANGUL_LETTERS, 3);
@@ -416,28 +486,32 @@ function buildQuestion(
       }));
 
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'handwriting_to_char',
-      targetLetter: hwTarget,
-      promptTitle: 'Nhìn chữ VIẾT TAY này và chọn đúng chữ chuẩn đánh máy:',
-      promptSubtitle: useSvgVariant
-        ? `Kiểu: ${hwVariant.label}`
-        : 'Kiểu font chữ viết tay thực tế',
-      audioKey: hwTarget.audioSoundKey,
-      audioFallbackText: hwTarget.nameKr,
-      displayChar: hwTarget.char,
-      displayFontClass: fontClass,
-      displayVariantLabel: hwVariant.label,
-      displayVariantSvgD: useSvgVariant
-        ? hwVariant.strokes.map((s) => s.d)
-        : undefined,
-      options,
-      correctOptionId: hwTarget.id,
-      explanation: `Chữ viết tay đó chính là "${hwTarget.char}" [${hwTarget.romanization}]! ${hwVariant.description}`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'handwriting_to_char',
+        targetLetter: hwTarget,
+        promptTitle: 'Nhìn chữ VIẾT TAY này và chọn đúng chữ chuẩn đánh máy:',
+        promptSubtitle: useSvgVariant
+          ? `Kiểu: ${hwVariant.label}`
+          : 'Kiểu font chữ viết tay thực tế',
+        audioKey: hwTarget.audioSoundKey,
+        audioFallbackText: hwTarget.nameKr,
+        displayChar: hwTarget.char,
+        displayFontClass: fontClass,
+        displayVariantLabel: hwVariant.label,
+        displayVariantSvgD: useSvgVariant
+          ? hwVariant.strokes.map((s) => s.d)
+          : undefined,
+        options,
+        correctOptionId: hwTarget.id,
+        explanation: `Chữ viết tay đó chính là "${hwTarget.char}" [${hwTarget.romanization}]! ${hwVariant.description}`,
+      },
+      nextHistory,
     };
   }
 
-  const distractors = pickDistractors(target, prioritized, 3);
+  const { letter: target, nextHistory } = pickNextPracticeLetter(pool, cards, history);
+  const distractors = pickDistractors(target, pool, 3);
   if (qType === 'print_to_reading') {
     const options = [target, ...distractors]
       .sort(() => Math.random() - 0.5)
@@ -447,17 +521,20 @@ function buildQuestion(
         sub: `${l.nameKr} (${l.nameVi})`,
       }));
     return {
-      id: `q-${Date.now()}-${stepCount}`,
-      type: 'print_to_reading',
-      targetLetter: target,
-      promptTitle: 'Chữ Hangul này đọc theo tiếng Việt là gì?',
-      audioKey: target.audioSoundKey,
-      audioFallbackText: target.nameKr,
-      displayChar: target.char,
-      displayFontClass: 'font-kr-sans',
-      options,
-      correctOptionId: target.id,
-      explanation: `${target.char} (${target.nameKr}) đọc kiểu Việt: "${target.viApproxShort}" [${target.romanization}] — ${target.vietnameseApprox}.`,
+      question: {
+        id: `q-${Date.now()}-${stepCount}`,
+        type: 'print_to_reading',
+        targetLetter: target,
+        promptTitle: 'Chữ Hangul này đọc theo tiếng Việt là gì?',
+        audioKey: target.audioSoundKey,
+        audioFallbackText: target.nameKr,
+        displayChar: target.char,
+        displayFontClass: 'font-kr-sans',
+        options,
+        correctOptionId: target.id,
+        explanation: `${target.char} (${target.nameKr}) đọc kiểu Việt: "${target.viApproxShort}" [${target.romanization}] — ${target.vietnameseApprox}.`,
+      },
+      nextHistory,
     };
   }
 
@@ -470,15 +547,18 @@ function buildQuestion(
       sub: l.nameKr,
     }));
   return {
-    id: `q-${Date.now()}-${stepCount}`,
-    type: 'audio_to_char',
-    targetLetter: target,
-    promptTitle: 'Nghe phát âm và chọn đúng chữ Hangul:',
-    audioKey: target.audioSoundKey,
-    audioFallbackText: target.nameKr,
-    options,
-    correctOptionId: target.id,
-    explanation: `Âm bạn vừa nghe là "${target.char}" (đọc: "${target.viApproxShort}" · [${target.romanization}]). ${target.vietnameseApprox}.`,
+    question: {
+      id: `q-${Date.now()}-${stepCount}`,
+      type: 'audio_to_char',
+      targetLetter: target,
+      promptTitle: 'Nghe phát âm và chọn đúng chữ Hangul:',
+      audioKey: target.audioSoundKey,
+      audioFallbackText: target.nameKr,
+      options,
+      correctOptionId: target.id,
+      explanation: `Âm bạn vừa nghe là "${target.char}" (đọc: "${target.viApproxShort}" · [${target.romanization}]). ${target.vietnameseApprox}.`,
+    },
+    nextHistory,
   };
 }
 
@@ -491,9 +571,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [filter, setFilter] = useState<PracticeFilter>(initialFilter);
   const [stepCount, setStepCount] = useState(0);
   const [sessionStats, setSessionStats] = useState({ total: 0, correct: 0 });
-  const [question, setQuestion] = useState<PracticeQuestion>(() =>
-    buildQuestion(initialFilter, cards, 0)
+  const [qState, setQState] = useState(() =>
+    buildQuestion(initialFilter, cards, 0, createPracticeHistory())
   );
+  const question = qState.question;
 
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [pickedInitial, setPickedInitial] = useState<string | null>(null);
@@ -517,9 +598,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     (overrideFilter?: PracticeFilter) => {
       const f = overrideFilter ?? filter;
       const nextStep = stepCount + 1;
-      const nextQ = buildQuestion(f, cards, nextStep);
+      const next = buildQuestion(f, cards, nextStep, qState.nextHistory);
       setStepCount(nextStep);
-      setQuestion(nextQ);
+      setQState(next);
       setSelectedOptionId(null);
       setPickedInitial(null);
       setPickedMedial(null);
@@ -527,21 +608,21 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       setAnswered(false);
       setIsCorrect(false);
       if (
-        nextQ.type === 'audio_to_char' ||
-        nextQ.type === 'syllable_build' ||
-        nextQ.type === 'blind_write'
+        next.question.type === 'audio_to_char' ||
+        next.question.type === 'syllable_build' ||
+        next.question.type === 'blind_write'
       ) {
-        setTimeout(() => playPromptAudio(nextQ, 1.0), 120);
+        setTimeout(() => playPromptAudio(next.question, 1.0), 120);
       }
     },
-    [filter, stepCount, cards, playPromptAudio]
+    [filter, stepCount, cards, qState.nextHistory, playPromptAudio]
   );
 
   useEffect(() => {
     if (initialFilter !== filter) {
       setFilter(initialFilter);
-      const q = buildQuestion(initialFilter, cards, 0);
-      setQuestion(q);
+      const next = buildQuestion(initialFilter, cards, 0, qState.nextHistory);
+      setQState(next);
       setSelectedOptionId(null);
       setPickedInitial(null);
       setPickedMedial(null);
@@ -893,6 +974,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           <div className="flex flex-col items-center">
             <WritingCanvas
               strokes={question.targetLetter.variants[0].strokes}
+              alternateStrokeSets={question.targetLetter.variants
+                .slice(1)
+                .map((v) => v.strokes)}
               size={220}
               guideMode="blind"
               showModeSelector={false}
